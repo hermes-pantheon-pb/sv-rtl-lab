@@ -1,0 +1,10 @@
+.toolchain/
+.venv/
+__pycache__/
+modules/__pycache__/
+*.pyc
+.chat_bridge.lock
+chat_bridge.json
+chat_bridge.json.tmp
+user_progress.json
+/tmp/

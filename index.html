@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SV·RTL Lab — SystemVerilog RTL Engineering Workbench (RS5 Track)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css?v=4" />
+</head>
+<body class="theme-blueprint">
+  <!-- Top Engineering Bar -->
+  <header class="lab-topbar" id="lab-topbar">
+    <div class="topbar-brand" id="brand-home-btn" style="cursor:pointer;" title="Return to Introduction &amp; Syllabus">
+      <div class="wafer-badge" title="SystemVerilog IEEE 1800-2017 RTL Engineering Lab">
+        <span class="wafer-code">SV·RTL</span>
+        <span class="wafer-sub">IEEE 1800</span>
+      </div>
+      <div class="brand-titles">
+        <div class="brand-overline">SUTHERLAND · CUMMINGS · HDLBITS · GAPH-PUCRS RS5 TRACK</div>
+        <h1>SystemVerilog RTL Engineering Workbench <span class="scope-pill">v2.0 · Complete (5 Parts · M1–M16)</span></h1>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="engine-pill" id="engine-pill" title="Toggle between Real EDA (Verilator + Icarus + Yosys) and Zero-Dependency Standalone Mode">
+        <span class="engine-dot" id="engine-dot"></span>
+        <span class="engine-label" id="engine-label">Detecting EDA...</span>
+        <button class="engine-switch-btn" id="btn-toggle-engine" type="button">Switch</button>
+      </div>
+      <button class="top-btn" id="btn-open-reference" type="button" title="5-Stage Debug Playbook, Cummings' 8 Rules, VHDL Bridge & RS5 Memory Map">
+        <span>📐</span> Reference &amp; Playbook
+      </button>
+      <button class="top-btn" id="btn-toggle-bridge" type="button" title="Live chat bridge connected to your IDE agent">
+        <span class="bridge-dot"></span> IDE Bridge
+      </button>
+      <button class="top-btn" id="btn-toggle-theme" type="button" title="Toggle Blueprint Vellum (Light) / Silicon Wafer (Dark)">
+        <span id="theme-icon">🌙</span> <span id="theme-label">Wafer Dark</span>
+      </button>
+      <div class="mastery-meter" title="Total exercises mastered (Parts I–V)">
+        <div class="mm-row">
+          <span class="mm-lbl">MASTERY</span>
+          <span class="mm-cnt" id="mastery-count">0 / 64</span>
+        </div>
+        <div class="mm-track">
+          <div class="mm-fill" id="mastery-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Shell -->
+  <div class="lab-shell">
+    <!-- Left Syllabus Rail -->
+    <aside class="syllabus-sidebar" id="syllabus-sidebar">
+      <div class="sidebar-top">
+        <div class="search-wrap">
+          <span class="search-ico">⌕</span>
+          <input type="text" id="rail-search" placeholder="Filter modules, topics, RS5..." />
+        </div>
+        <div class="tool-status-card" id="tool-status-card">
+          <div class="tsc-title">EDA TOOLCHAIN STATUS</div>
+          <div class="tsc-badges" id="tsc-badges">Loading...</div>
+        </div>
+      </div>
+      <nav class="rail-scroll" id="rail-modules"></nav>
+    </aside>
+
+    <!-- Central Stage -->
+    <main class="stage-main" id="stage-main">
+      <!-- Module Header Bar (hidden on Introduction page) -->
+      <div class="module-bar hidden" id="module-bar">
+        <div class="mb-left">
+          <div class="mb-meta-row">
+            <span class="mb-code" id="mcb-code">PART I · M1</span>
+            <span class="pillar-pill" id="mcb-pillar">Language Pillar</span>
+            <span class="mb-sources" id="mcb-sources"></span>
+          </div>
+          <h2 id="mcb-title">Loading curriculum...</h2>
+          <p id="mcb-subtitle"></p>
+        </div>
+        <div class="mb-tabs">
+          <button class="mb-tab active" id="tab-study" data-view="view-study" type="button">
+            <span>📖</span> 1. Theory, Playbook &amp; Visualizers
+          </button>
+          <button class="mb-tab" id="tab-workbench" data-view="view-workbench" type="button">
+            <span>⚡</span> 2. RTL Workbench &amp; Exercises (<span id="mcb-ex-count">4</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 0: Introduction & Orientation Landing Page -->
+      <section class="stage-view active" id="view-intro"></section>
+
+      <!-- VIEW 1: Theory & Visualizers -->
+      <section class="stage-view" id="view-study">
+        <div id="study-banner"></div>
+        <div class="theory-grid" id="theory-container"></div>
+        <div id="visualizer-slot"></div>
+        <div id="videos-slot"></div>
+        <div class="study-footer-cta">
+          <button class="btn-primary-lg" id="btn-go-workbench" type="button">
+            Open Module RTL Workbench &amp; Exercises →
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Unified RTL Engineering Workbench -->
+      <section class="stage-view" id="view-workbench">
+        <div class="exercise-strip" id="exercise-strip"></div>
+
+        <div class="workbench-grid">
+          <!-- Left: Brief + Editor -->
+          <div class="wb-left">
+            <div class="ex-brief-card" id="ex-brief-card"></div>
+
+            <div class="editor-shell">
+              <div class="editor-header">
+                <div class="editor-tabs" id="editor-tabs">
+                  <button class="ed-tab active" data-file="dut" type="button">dut.sv</button>
+                  <button class="ed-tab" data-file="tb" type="button">tb.sv</button>
+                </div>
+                <div class="editor-actions">
+                  <button class="btn-ghost-sm" id="btn-reset-code" type="button" title="Reset current file to starter template">↺ Reset Starter</button>
+                  <button class="btn-ghost-sm" id="btn-load-solution" type="button" title="Reveal reference solution">💡 Load Solution</button>
+                </div>
+              </div>
+              <div class="editor-body">
+                <pre class="line-numbers" id="editor-lines" aria-hidden="true">1</pre>
+                <textarea id="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Run Controls + 5-Stage Debug Triage + VCD Viewer + Logs -->
+          <div class="wb-right">
+            <div class="run-toolbar">
+              <button class="run-btn" data-action="lint" id="btn-run-lint" type="button">
+                <span class="step-num">1</span> Lint
+              </button>
+              <button class="run-btn" data-action="sim" id="btn-run-sim" type="button">
+                <span class="step-num">2</span> Simulate
+              </button>
+              <button class="run-btn" data-action="synth" id="btn-run-synth" type="button">
+                <span class="step-num">5</span> Synthesize
+              </button>
+              <button class="run-btn primary" data-action="grade" id="btn-run-grade" type="button">
+                ▶ Grade All 5 Stages
+              </button>
+            </div>
+
+            <div class="run-status-banner hidden" id="run-status-banner"></div>
+
+            <!-- Interactive 5-Stage Hardware Debug Triage Strip -->
+            <div class="triage-strip" id="triage-strip"></div>
+
+            <!-- Interactive VCD Waveform Viewer -->
+            <div class="wave-panel" id="wave-panel">
+              <div class="wave-header">
+                <div class="wave-title">
+                  <span>📈</span> Interactive VCD Waveform Viewer
+                  <span class="wave-meta" id="wave-meta">Run Simulate or Grade to inspect VCD traces</span>
+                </div>
+                <div class="wave-controls">
+                  <select id="wave-radix" title="Signal display radix">
+                    <option value="hex">HEX</option>
+                    <option value="bin">BIN</option>
+                    <option value="dec">UDEC</option>
+                    <option value="signed">SDEC</option>
+                  </select>
+                  <button class="btn-ghost-xs" id="btn-wave-zoom-in" type="button" title="Zoom In">+</button>
+                  <button class="btn-ghost-xs" id="btn-wave-zoom-out" type="button" title="Zoom Out">−</button>
+                  <button class="btn-ghost-xs" id="btn-wave-fit" type="button" title="Fit Full Trace">Fit</button>
+                  <button class="btn-diff-jump hidden" id="btn-wave-jump-diff" type="button">Jump to t_fail</button>
+                </div>
+              </div>
+              <div class="wave-viewport" id="wave-viewport">
+                <div class="wave-empty" id="wave-empty">
+                  Click <strong>Simulate</strong> or <strong>Grade All 5 Stages</strong> to capture a 4-state VCD trace and Golden Diff overlay.
+                </div>
+                <canvas id="wave-canvas" class="hidden"></canvas>
+              </div>
+              <div class="wave-cursor-bar" id="wave-cursor-bar">
+                Cursor: <strong id="wave-cursor-time">t = 0</strong> · Click or drag on the waveform to inspect signal values at any timestamp.
+              </div>
+            </div>
+
+            <!-- Diagnostic Inspector Tabs -->
+            <div class="diag-panel">
+              <div class="diag-tabs" id="diag-tabs">
+                <button class="diag-tab active" data-pane="pane-lint" type="button">Stage 1 · Lint <span class="tab-badge" id="badge-lint">–</span></button>
+                <button class="diag-tab" data-pane="pane-console" type="button">Stage 2 · Console <span class="tab-badge" id="badge-console">–</span></button>
+                <button class="diag-tab" data-pane="pane-diff" type="button">Stage 3–4 · Diff &amp; X/Z <span class="tab-badge" id="badge-diff">–</span></button>
+                <button class="diag-tab" data-pane="pane-synth" type="button">Stage 5 · Synthesis <span class="tab-badge" id="badge-synth">–</span></button>
+              </div>
+              <div class="diag-body">
+                <div class="diag-pane active" id="pane-lint"><p class="muted">Run Lint or Grade to inspect Verilator / AST diagnostics.</p></div>
+                <div class="diag-pane" id="pane-console"><p class="muted">Run Simulate or Grade to inspect `$display` and assertion logs.</p></div>
+                <div class="diag-pane" id="pane-diff"><p class="muted">Run Simulate or Grade to inspect Golden Diff mismatches and 4-state X/Z signals.</p></div>
+                <div class="diag-pane" id="pane-synth"><p class="muted">Run Synthesize or Grade to inspect Yosys inferred cells and `$dlatch` counts.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Quick Reference & Playbook Drawer -->
+  <div class="drawer-backdrop hidden" id="ref-backdrop">
+    <aside class="ref-drawer" role="dialog" aria-label="Quick Reference & Debug Playbook">
+      <div class="drawer-head">
+        <h3>📐 Reference &amp; 5-Stage Debug Playbook</h3>
+        <button class="btn-ghost-sm" id="btn-close-ref" type="button">✕ Close</button>
+      </div>
+      <div class="ref-tabs" id="ref-tabs">
+        <button class="ref-tab active" data-ref="playbook" type="button">5-Stage Debug Playbook</button>
+        <button class="ref-tab" data-ref="cummings" type="button">Cummings' 8 Rules</button>
+        <button class="ref-tab" data-ref="vhdl" type="button">VHDL ↔ SV Bridge</button>
+        <button class="ref-tab" data-ref="rs5" type="button">RS5 Memory Map</button>
+        <button class="ref-tab" data-ref="setup" type="button">Toolchain &amp; Deps</button>
+      </div>
+      <div class="drawer-body" id="ref-body"></div>
+    </aside>
+  </div>
+
+  <!-- Live IDE Chat Bridge Drawer -->
+  <div class="bridge-modal hidden" id="bridge-modal">
+    <div class="bridge-head">
+      <div>
+        <strong>💬 Live IDE Agent Bridge</strong>
+        <span class="bridge-sub" id="bridge-agent-status">Connecting...</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-ghost-xs" id="btn-bridge-clear" type="button">Clear</button>
+        <button class="btn-ghost-xs" id="btn-bridge-close" type="button">✕</button>
+      </div>
+    </div>
+    <div class="bridge-messages" id="bridge-messages"></div>
+    <form class="bridge-form" id="bridge-form">
+      <input type="text" id="bridge-input" placeholder="Ask your IDE tutor about your current code or waveform..." autocomplete="off" />
+      <button type="submit" class="btn-send">Send</button>
+    </form>
+  </div>
+
+  <script src="/app.js?v=4"></script>
+</body>
+</html>

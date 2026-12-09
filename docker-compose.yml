@@ -1,0 +1,7 @@
+services:
+  sv-rtl-lab:
+    build: .
+    container_name: sv-rtl-lab
+    ports:
+      - "8095:8095"
+    restart: unless-stopped
