@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Master End-to-End Verification & VCD Baking Suite (sv-rtl-lab — Parts I–V, 64 Exercises).
+Master End-to-End Verification & VCD Baking Suite (sv-rtl-lab — Parts I–V, 80 Exercises:
+16 Concept Checks M1.0–M16.0 + 64 HDL Labs M1.1–M16.4).
 Usage:
   python3 verify_all.py --parts part2 --bake
   python3 verify_all.py --parts all --bake
@@ -92,17 +93,47 @@ def verify_part(part_key: str, bake: bool) -> int:
     return fails
 
 
+def verify_concept_checks() -> int:
+    from modules.concept_checks import CONCEPT_CHECKS, grade_concept_check
+
+    fails = 0
+    print(f"\n==================== CONCEPT CHECKS ({len(CONCEPT_CHECKS)} exercises) ====================")
+    for ex in CONCEPT_CHECKS:
+        eid = ex["id"]
+        good_ans = {}
+        bad_ans = {}
+        for q in ex["questions"]:
+            if q["type"] == "mcq":
+                good_ans[q["id"]] = q["answerIndex"]
+                bad_ans[q["id"]] = (q["answerIndex"] + 1) % len(q["options"])
+            else:
+                good_ans[q["id"]] = q["acceptedAnswers"][0]
+                bad_ans[q["id"]] = "__wrong_answer__"
+        rg = grade_concept_check(ex, good_ans)
+        rb = grade_concept_check(ex, bad_ans)
+        ok = rg["passed"] and (not rb["passed"]) and rb["correctCount"] == 0 and rg["totalCount"] == 3
+        if ok:
+            print(f"  [PASS] {eid:5s} (concept) | 3/3 canonical PASS | 0/3 wrong FAIL")
+        else:
+            fails += 1
+            print(f"  [FAIL] {eid:5s} (concept) | good={rg} bad={rb}")
+    return fails
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--parts", nargs="+", default=["all"], help="part1 part2 ... or all")
+    parser.add_argument("--parts", nargs="+", default=["all"], help="part1 part2 ... concepts or all")
     parser.add_argument("--bake", action="store_true")
     args = parser.parse_args()
 
-    keys = list(PART_EX_ATTR.keys()) if "all" in args.parts else args.parts
+    run_all = "all" in args.parts
+    keys = list(PART_EX_ATTR.keys()) if run_all else [k for k in args.parts if k in PART_EX_ATTR]
     total_fails = 0
+    if run_all or "concepts" in args.parts:
+        total_fails += verify_concept_checks()
     for k in keys:
         total_fails += verify_part(k, bake=args.bake)
-    print(f"\nTOTAL FAILURES ACROSS {keys}: {total_fails}")
+    print(f"\nTOTAL FAILURES ACROSS {args.parts}: {total_fails}")
     return 1 if total_fails else 0
 
 

@@ -11,8 +11,9 @@
 
 **`sv-rtl-lab`** is a self-hosted, interactive **SystemVerilog (IEEE 1800-2017) RTL Engineering Workbench** designed for learners transitioning from digital logic and *Free Range VHDL* into idiomatic, synthesizable SystemVerilog and real RISC-V processor/SoC design (`gaph-pucrs/RS5`).
 
-### Complete Curriculum & Workbench Highlights (v2.0 — 5 Parts · 16 Modules · 64 Exercises)
+### Complete Curriculum & Workbench Highlights (v2.0 — 5 Parts · 16 Modules · 80 Exercises)
 * **Introduction & Interactive Roadmap Landing Page:** Opens on a dedicated overview page with live engine status, smart resume CTA, per-part mastery progress, 1-click visualizer jumps, and a 4-point *VHDL → SystemVerilog* anchor bar.
+* **Warm-Up Concept Checks Before Coding (`M1.0`–`M16.0` · 48 Questions):** Every module opens its exercise strip with a dedicated **Concept Check** (3 multi-format questions — code prediction, exact bit/hex/math calculation, and bug-spotting triage inspired by Sutherland, Cummings SNUG, Harris & Harris, IEEE 1800, and `RS5_1`–`RS5_3`) with instant per-question explanations before transitioning into the 4 HDL coding/debug labs (`M*.1`–`M*.4`).
 * **Uncompressed Language + Component Architecture (see [ROADMAP.md](ROADMAP.md)):** Balances dedicated **SystemVerilog Language Pillars** (`logic`, 4-state semantics, silent bit-width/signedness rules, stratified event scheduling, packages/structs, interfaces) with **Canonical Hardware Building Blocks** (muxes, decoders, priority encoders, adders, comparators, barrel shifters, ALUs, flip-flops, shift registers, edge detectors, counters, register files, synchronous RAMs, FSMs, FSMDs, parameterized fabrics).
 * **Dual-Engine Real EDA + Zero-Install Standalone Backend:**
   * **Real EDA Mode:** Runs real **Verilator** (`--lint-only -Wall`), **Icarus Verilog** (`iverilog`/`vvp` 4-state simulation, VCD waveform dumping, and mutation-testing on testbench labs), and **Yosys + slang** (`read_slang` / `read_verilog -sv` real synthesis & `$dlatch`/FF cell counts).
@@ -28,11 +29,11 @@
 ### 5-Part Syllabus Summary
 | Part | Modules | Exercises | Core Topics & RS5 Capstones |
 |---|---:|---:|---|
-| **Part I** | M1–M4 | 16 | `logic` & 4-state, First Testbenches & 5-Stage Debug Loop, `always_comb` + Muxes/Decoders/Priority Encoders, Bit-Width/Signedness + Adders/Shifters/RV32I ALU |
-| **Part II** | M5–M8 | 16 | Event Scheduler (`=` vs `<=`, **V1**), Flip-Flops/Shift Regs/Edge Detectors, Counters/Timers/RegFile (`x0==0`)/Sync RAM, Moore/Mealy FSMs & Multi-Cycle FSMD (`mul.sv`, `periph.sv`) |
-| **Part III** | M9–M11 | 12 | Parameterization & `generate` Fabrics (`plic.sv`), Packages/Typedefs/Packed Structs/2D Packed Arrays (`RS5_pkg.sv`), Interfaces/Modports/`ifdef`/Mixed SV↔VHDL (`Debouncer.vhd`) |
-| **Part IV** | M12–M13 | 8 | Bus-Task Testbenches, Scoreboards, `$readmemh` File I/O & SVA Basics; Sim–Synth Mismatches, `X`-Optimism & Verilator Lint Audits |
-| **Part V** | M14–M16 | 12 | RS5 4-Stage Pipeline & Interrupts (**V3**); **Capstone I:** `RS5_2.pdf` Custom `NOR` & `ADD8S` across `RS5_pkg`/`decode`/`execute`; **Capstone II:** `RS5_3.pdf` SoC MMIO Bus, `periph.sv`, 3D Signed Dot-Product `periph2.sv` & Full-SoC IRQ Loop |
+| **Part I** | M1–M4 | 20 *(4 Concept + 16 HDL)* | `logic` & 4-state, First Testbenches & 5-Stage Debug Loop, `always_comb` + Muxes/Decoders/Priority Encoders, Bit-Width/Signedness + Adders/Shifters/RV32I ALU |
+| **Part II** | M5–M8 | 20 *(4 Concept + 16 HDL)* | Event Scheduler (`=` vs `<=`, **V1**), Flip-Flops/Shift Regs/Edge Detectors, Counters/Timers/RegFile (`x0==0`)/Sync RAM, Moore/Mealy FSMs & Multi-Cycle FSMD (`mul.sv`, `periph.sv`) |
+| **Part III** | M9–M11 | 15 *(3 Concept + 12 HDL)* | Parameterization & `generate` Fabrics (`plic.sv`), Packages/Typedefs/Packed Structs/2D Packed Arrays (`RS5_pkg.sv`), Interfaces/Modports/`ifdef`/Mixed SV↔VHDL (`Debouncer.vhd`) |
+| **Part IV** | M12–M13 | 10 *(2 Concept + 8 HDL)* | Bus-Task Testbenches, Scoreboards, `$readmemh` File I/O & SVA Basics; Sim–Synth Mismatches, `X`-Optimism & Verilator Lint Audits |
+| **Part V** | M14–M16 | 15 *(3 Concept + 12 HDL)* | RS5 4-Stage Pipeline & Interrupts (**V3**); **Capstone I:** `RS5_2.pdf` Custom `NOR` & `ADD8S` across `RS5_pkg`/`decode`/`execute`; **Capstone II:** `RS5_3.pdf` SoC MMIO Bus, `periph.sv`, 3D Signed Dot-Product `periph2.sv` & Full-SoC IRQ Loop |
 
 ---
 
@@ -58,7 +59,7 @@ Installs a self-contained YosysHQ `oss-cad-suite` (`verilator`, `iverilog`, `vvp
 
 Open **http://127.0.0.1:8095** in your browser. The top bar will show **● Real EDA (Verilator + Icarus + Yosys)**.
 
-> **Optional full verification check (runs all 64 exercises in both Real EDA & Standalone modes):**
+> **Optional full verification check (runs all 16 Concept Checks + all 64 HDL Labs in both Real EDA & Standalone modes):**
 > ```bash
 > ./.venv/bin/python verify_all.py --parts all
 > ```
@@ -125,10 +126,10 @@ Click **💬 IDE Bridge** in the workbench top bar to open a live tutor chat dir
 * **Using the lab without an agent:** Simply ignore the **💬 IDE Bridge** button (or leave it closed) — no background agent is required to run, grade, simulate, synthesize, or inspect waveforms.
 
 ### 3. Auditing or Extending Exercises with an Agent (`verify_all.py`)
-If you ask an agent to add custom exercises, tweak testbenches, or verify your environment, it can validate all 64 exercises (both Real EDA and Standalone modes) and re-bake pre-computed VCD waveforms with:
+If you ask an agent to add custom exercises, tweak testbenches, or verify your environment, it can validate all 80 exercises (16 Concept Checks + 64 HDL Labs in both Real EDA and Standalone modes) and re-bake pre-computed VCD waveforms with:
 
 ```bash
-# Verify all 5 parts (128 checks: 64 Real EDA + 64 Standalone)
+# Verify all 5 parts + concept checks (144 checks: 16 Concept + 64 Real EDA + 64 Standalone)
 ./.venv/bin/python verify_all.py --parts all
 
 # Verify a single part and refresh its pre-baked VCD JSON
@@ -153,11 +154,12 @@ sv-rtl-lab/
 ├── vcd_parser.py           # IEEE 1364 VCD parser & Golden Diff comparator
 ├── bridge_cli.py           # CLI & lock-safe state manager for the Live IDE Bridge
 ├── curriculum_data.py      # Aggregates Parts I–V & Quick Reference Drawer tables
-├── verify_all.py           # End-to-end 64-exercise verification & VCD baking suite
-├── index.html              # Workbench UI shell (Intro, Study/Visualizers, RTL IDE)
+├── verify_all.py           # End-to-end 80-exercise verification & VCD baking suite
+├── index.html              # Workbench UI shell (Intro, Study/Visualizers, Concept & RTL IDE)
 ├── style.css               # Blueprint Vellum (Light) & Silicon Wafer (Dark) themes
-├── app.js                  # Frontend logic, V1/V2/V3 visualizers & VCD Canvas viewer
+├── app.js                  # Frontend logic, Concept Checks, V1/V2/V3 visualizers & VCD viewer
 └── modules/
+    ├── concept_checks.py   # 16 Concept Checks (M1.0–M16.0 · 48 renowned-source questions)
     ├── part1_data.py       # Part I (M1–M4) theory, RS5 twins, videos & 16 exercises
     ├── part1_vcds.json     # Pre-baked real VCDs for Part I Standalone Mode
     ├── part2_data.py       # Part II (M5–M8) + part2_vcds.json

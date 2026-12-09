@@ -10,11 +10,12 @@
     health: null,
     engineMode: "auto", // "real" | "standalone"
     currentModuleId: 0,
-    currentExerciseId: "M1.1",
+    currentExerciseId: "M1.0",
     activeView: "view-intro",
     activeFileTab: "dut", // "dut" | "tb"
     completed: new Set(),
     buffers: {}, // exId -> { dut: "...", tb: "..." }
+    conceptAnswers: {}, // exId -> { q1: ..., q2: ..., q3: ... }
     lastRun: null,
     wave: {
       data: null,
@@ -213,6 +214,8 @@
         ? "🏆 Review Module 16 Capstone"
         : `▶ Resume ${nextMod.code} (${nextEx.code})`;
 
+    const conceptCount = exs.filter((e) => e.kind === "concept").length;
+    const hdlCount = totalEx - conceptCount;
     const vizLabels = {
       "v1-scheduler": "V1",
       "v2-bitwidth": "V2",
@@ -231,7 +234,7 @@
             <strong>gaph-pucrs/RS5 RISC-V processor &amp; SoC</strong>.
           </p>
           <div class="intro-stats">
-            <span class="intro-stat-pill">5 Parts · 16 Modules · ${totalEx} Exercises</span>
+            <span class="intro-stat-pill">5 Parts · 16 Modules · ${totalEx} Exercises (${conceptCount} Concept Checks + ${hdlCount} HDL Labs)</span>
             <span class="intro-stat-pill">3 Concept Visualizers (V1 · V2 · V3)</span>
             <span class="intro-stat-pill">29 Curated Lecture Videos</span>
             <span class="intro-stat-pill ${isReal ? "ok" : ""}">
@@ -249,7 +252,7 @@
         <section>
           <div class="intro-section-head">
             <h3>How This Workbench Works</h3>
-            <span class="muted">Every module pairs concise theory, real RS5 comparisons, lecture videos, and 4 hands-on RTL/TB labs.</span>
+            <span class="muted">Every module pairs concise theory, real RS5 twins, lecture videos, 1 Concept Check warm-up, and 4 hands-on RTL/TB labs.</span>
           </div>
           <div class="intro-grid-4">
             <article class="intro-card">
@@ -299,7 +302,7 @@
         <section>
           <div class="intro-section-head">
             <h3>Complete 5-Part · 16-Module Curriculum Map</h3>
-            <span class="muted">Click any module to open its Theory, Visualizers, Videos, and 4 RTL Exercises.</span>
+            <span class="muted">Click any module to open its Theory, Visualizers, Videos, Concept Check warm-up, and 4 HDL Labs.</span>
           </div>
           <div class="intro-parts-grid">
             ${parts
@@ -1141,16 +1144,175 @@
     });
   }
 
+  function renderConceptWorkbench(ex, lastResult = null) {
+    const slot = $("concept-workbench");
+    if (!state.conceptAnswers[ex.id]) state.conceptAnswers[ex.id] = {};
+    const saved = state.conceptAnswers[ex.id];
+    const resMap = {};
+    if (lastResult && Array.isArray(lastResult.results)) {
+      lastResult.results.forEach((r) => { resMap[r.id] = r; });
+    }
+    const mod = getModule(ex.moduleId);
+    const nextHdlId = mod && mod.exercises && mod.exercises.length > 1 ? mod.exercises[1] : null;
+
+    slot.innerHTML = `
+      <div class="concept-header-card">
+        <div class="concept-header-top">
+          <h3>📝 ${escHtml(ex.code)} · ${renderRichText(ex.title)}</h3>
+          <span class="mb-code">${escHtml(ex.badge)} · ${escHtml(ex.difficulty)} · ${(ex.questions || []).length} Questions</span>
+        </div>
+        <div class="concept-sources">Sources: ${escHtml(ex.sources || "")}</div>
+        <div class="ex-stmt">${renderRichText(ex.statement)}</div>
+        <details class="ex-details">
+          <summary>💡 Engineering Intuition &amp; Progressive Hints (${(ex.hints || []).length})</summary>
+          <p style="margin:6px 0;">${renderRichText(ex.intuition || "")}</p>
+          <ul>${(ex.hints || []).map((h) => `<li>${renderRichText(h)}</li>`).join("")}</ul>
+        </details>
+      </div>
+
+      ${
+        lastResult
+          ? `<div class="run-status-banner ${lastResult.passed ? "pass" : "fail"}" style="margin-bottom:0;">
+              <span>${lastResult.passed ? "✅" : "❌"} ${escHtml(lastResult.summary)}</span>
+              ${nextHdlId && lastResult.passed ? `<button type="button" class="btn-ghost-sm" id="cc-btn-next-hdl">Continue to ${escHtml(nextHdlId)} HDL Lab →</button>` : ""}
+            </div>`
+          : ""
+      }
+
+      <div class="cq-list">
+        ${(ex.questions || [])
+          .map((q, idx) => {
+            const qr = resMap[q.id];
+            const cardCls = qr ? (qr.correct ? "pass" : "fail") : "";
+            const val = saved[q.id];
+            let inputHtml = "";
+            if (q.type === "mcq") {
+              inputHtml = `<div class="cq-options">
+                ${q.options
+                  .map((opt, oi) => {
+                    const checked = String(val) === String(oi);
+                    return `
+                      <label class="cq-option ${checked ? "selected" : ""}">
+                        <input type="radio" name="cq_${escHtml(ex.id)}_${escHtml(q.id)}" value="${oi}" data-cq-id="${escHtml(q.id)}" ${checked ? "checked" : ""} />
+                        <span>${renderRichText(opt)}</span>
+                      </label>
+                    `;
+                  })
+                  .join("")}
+              </div>`;
+            } else {
+              inputHtml = `
+                <input type="text" class="cq-input" data-cq-text="${escHtml(q.id)}" value="${escHtml(val ?? "")}" placeholder="${escHtml(q.placeholder || "Enter your answer...")}" autocomplete="off" spellcheck="false" />
+              `;
+            }
+            return `
+              <article class="cq-card ${cardCls}">
+                <div class="cq-head">
+                  <span class="cq-num">QUESTION ${idx + 1} OF ${(ex.questions || []).length}</span>
+                  <span class="cq-src">${escHtml(q.source || "")}</span>
+                </div>
+                <div class="cq-prompt">${renderRichText(q.prompt)}</div>
+                ${q.code ? `<pre class="tc-code" style="margin:0 0 10px;">${escHtml(q.code)}</pre>` : ""}
+                ${inputHtml}
+                ${
+                  qr
+                    ? `<div class="cq-feedback ${qr.correct ? "pass" : "fail"}">
+                        <strong>${qr.correct ? "✓ Correct!" : "✕ Not quite — Expected: " + escHtml(qr.expected)}</strong><br/>
+                        ${renderRichText(qr.explanation)}
+                      </div>`
+                    : ""
+                }
+              </article>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <div class="concept-actions">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary-lg" id="cc-btn-check">▶ Check Concept Answers</button>
+          <button type="button" class="btn-secondary-lg" id="cc-btn-reset">↺ Reset</button>
+          <button type="button" class="btn-secondary-lg" id="cc-btn-reveal">💡 Reveal Answers</button>
+        </div>
+        ${nextHdlId ? `<button type="button" class="btn-secondary-lg" id="cc-btn-skip-hdl">Skip to ${escHtml(nextHdlId)} HDL Lab →</button>` : ""}
+      </div>
+    `;
+
+    slot.querySelectorAll("input[type='radio'][data-cq-id]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        saved[inp.dataset.cqId] = parseInt(inp.value, 10);
+        inp.closest(".cq-options").querySelectorAll(".cq-option").forEach((lbl) => {
+          lbl.classList.toggle("selected", lbl.querySelector("input").checked);
+        });
+      });
+    });
+
+    slot.querySelectorAll("input[data-cq-text]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        saved[inp.dataset.cqText] = inp.value;
+      });
+    });
+
+    $("cc-btn-check").addEventListener("click", async () => {
+      try {
+        const res = await apiPost("/api/check_concept", {
+          exerciseId: ex.id,
+          answers: saved,
+        });
+        if (res.completed) {
+          state.completed = new Set(res.completed);
+          updateMastery();
+          renderRail($("rail-search").value);
+          if (mod) renderExerciseStrip(mod);
+        }
+        renderConceptWorkbench(ex, res);
+      } catch (e) {
+        alert("Concept check error: " + e.message);
+      }
+    });
+
+    $("cc-btn-reset").addEventListener("click", () => {
+      state.conceptAnswers[ex.id] = {};
+      renderConceptWorkbench(ex, null);
+    });
+
+    $("cc-btn-reveal").addEventListener("click", () => {
+      (ex.questions || []).forEach((q) => {
+        if (q.type === "mcq") {
+          saved[q.id] = q.answerIndex;
+        } else {
+          saved[q.id] = (q.acceptedAnswers && q.acceptedAnswers[0]) || "";
+        }
+      });
+      renderConceptWorkbench(ex, null);
+    });
+
+    const nextBtn = $("cc-btn-next-hdl");
+    if (nextBtn && nextHdlId) nextBtn.addEventListener("click", () => loadExercise(nextHdlId));
+    const skipBtn = $("cc-btn-skip-hdl");
+    if (skipBtn && nextHdlId) skipBtn.addEventListener("click", () => loadExercise(nextHdlId));
+  }
+
   function loadExercise(exId) {
     const ex = getExercise(exId);
     if (!ex) return;
     state.currentExerciseId = exId;
-    const buf = ensureBuffers(ex);
 
     // Update strip active class
     document.querySelectorAll(".ex-pill").forEach((b) => {
       b.classList.toggle("active", b.dataset.eid === exId);
     });
+
+    if (ex.kind === "concept") {
+      $("hdl-workbench").classList.add("hidden");
+      $("concept-workbench").classList.remove("hidden");
+      renderConceptWorkbench(ex, null);
+      return;
+    }
+
+    $("concept-workbench").classList.add("hidden");
+    $("hdl-workbench").classList.remove("hidden");
+    const buf = ensureBuffers(ex);
 
     // Render brief card
     const card = $("ex-brief-card");

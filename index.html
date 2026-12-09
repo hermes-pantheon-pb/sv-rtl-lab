@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=4" />
+  <link rel="stylesheet" href="/style.css?v=5" />
 </head>
 <body class="theme-blueprint">
   <!-- Top Engineering Bar -->
@@ -38,10 +38,10 @@
       <button class="top-btn" id="btn-toggle-theme" type="button" title="Toggle Blueprint Vellum (Light) / Silicon Wafer (Dark)">
         <span id="theme-icon">🌙</span> <span id="theme-label">Wafer Dark</span>
       </button>
-      <div class="mastery-meter" title="Total exercises mastered (Parts I–V)">
+      <div class="mastery-meter" title="Total exercises mastered (16 Concept Checks + 64 HDL Labs)">
         <div class="mm-row">
           <span class="mm-lbl">MASTERY</span>
-          <span class="mm-cnt" id="mastery-count">0 / 64</span>
+          <span class="mm-cnt" id="mastery-count">0 / 80</span>
         </div>
         <div class="mm-track">
           <div class="mm-fill" id="mastery-fill" style="width: 0%"></div>
@@ -85,7 +85,7 @@
             <span>📖</span> 1. Theory, Playbook &amp; Visualizers
           </button>
           <button class="mb-tab" id="tab-workbench" data-view="view-workbench" type="button">
-            <span>⚡</span> 2. RTL Workbench &amp; Exercises (<span id="mcb-ex-count">4</span>)
+            <span>⚡</span> 2. Exercises &amp; RTL Workbench (<span id="mcb-ex-count">5</span>)
           </button>
         </div>
       </div>
@@ -110,7 +110,10 @@
       <section class="stage-view" id="view-workbench">
         <div class="exercise-strip" id="exercise-strip"></div>
 
-        <div class="workbench-grid">
+        <!-- Concept Check / Analytical Exercise Surface (M*.0) -->
+        <div class="concept-shell hidden" id="concept-workbench"></div>
+
+        <div class="workbench-grid" id="hdl-workbench">
           <!-- Left: Brief + Editor -->
           <div class="wb-left">
             <div class="ex-brief-card" id="ex-brief-card"></div>
@@ -244,6 +247,6 @@
     </form>
   </div>
 
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>

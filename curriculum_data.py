@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
 Master Curriculum Aggregator & Quick Reference Drawer Data (sv-rtl-lab — ROADMAP v2.0).
-Complete 5 Parts · 16 Modules · 64 Exercises (M1.1–M16.4):
-  - Part I   (M1–M4,  16 Exercises): SV Core Language, Early Debug & Combinational Building Blocks
-  - Part II  (M5–M8,  16 Exercises): Event Scheduling, Sequential Building Blocks & FSMs
-  - Part III (M9–M11, 12 Exercises): Scalable Architecture & Parameterized Hardware
-  - Part IV  (M12–M13, 8 Exercises): Verification Craft & Defensive RTL
-  - Part V   (M14–M16, 12 Exercises): Full RS5 Processor & SoC Hardware Integration Capstones
+Complete 5 Parts · 16 Modules · 80 Exercises (16 Concept Checks M1.0–M16.0 + 64 HDL Labs M1.1–M16.4):
+  - Part I   (M1–M4,  20 Exercises): SV Core Language, Early Debug & Combinational Building Blocks
+  - Part II  (M5–M8,  20 Exercises): Event Scheduling, Sequential Building Blocks & FSMs
+  - Part III (M9–M11, 15 Exercises): Scalable Architecture & Parameterized Hardware
+  - Part IV  (M12–M13, 10 Exercises): Verification Craft & Defensive RTL
+  - Part V   (M14–M16, 15 Exercises): Full RS5 Processor & SoC Hardware Integration Capstones
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from modules.concept_checks import CONCEPT_CHECKS, CONCEPT_CHECKS_BY_MODULE, grade_concept_check
 from modules.part1_data import ALL_PART1_EXERCISES, PART1_MODULES
 from modules.part2_data import ALL_PART2_EXERCISES, PART2_MODULES
 from modules.part3_data import ALL_PART3_EXERCISES, PART3_MODULES
@@ -57,16 +58,37 @@ PARTS: List[Dict[str, Any]] = [
     },
 ]
 
-MODULES: List[Dict[str, Any]] = (
+_RAW_MODULES: List[Dict[str, Any]] = (
     PART1_MODULES + PART2_MODULES + PART3_MODULES + PART4_MODULES + PART5_MODULES
 )
-EXERCISES: List[Dict[str, Any]] = (
-    ALL_PART1_EXERCISES
-    + ALL_PART2_EXERCISES
-    + ALL_PART3_EXERCISES
-    + ALL_PART4_EXERCISES
-    + ALL_PART5_EXERCISES
-)
+_HDL_EXERCISES_BY_ID: Dict[str, Dict[str, Any]] = {
+    ex["id"]: ex
+    for ex in (
+        ALL_PART1_EXERCISES
+        + ALL_PART2_EXERCISES
+        + ALL_PART3_EXERCISES
+        + ALL_PART4_EXERCISES
+        + ALL_PART5_EXERCISES
+    )
+}
+
+# Prepend each module's Concept Check (M*.0) before its 4 HDL Labs (M*.1–M*.4)
+MODULES: List[Dict[str, Any]] = []
+EXERCISES: List[Dict[str, Any]] = []
+for _m in _RAW_MODULES:
+    _m_copy = dict(_m)
+    _hdl_ids = list(_m.get("exercises", []))
+    _cc = CONCEPT_CHECKS_BY_MODULE.get(_m["id"])
+    if _cc:
+        _m_copy["exercises"] = [_cc["id"]] + [eid for eid in _hdl_ids if eid != _cc["id"]]
+        EXERCISES.append(_cc)
+    else:
+        _m_copy["exercises"] = _hdl_ids
+    for _eid in _hdl_ids:
+        if _eid in _HDL_EXERCISES_BY_ID:
+            EXERCISES.append(_HDL_EXERCISES_BY_ID[_eid])
+    MODULES.append(_m_copy)
+
 EXERCISES_BY_ID: Dict[str, Dict[str, Any]] = {ex["id"]: ex for ex in EXERCISES}
 
 

@@ -161,6 +161,23 @@ class SVLabHandler(BaseHTTPRequestHandler):
                 self._send_json(result)
                 return
 
+            if path == "/api/check_concept":
+                ex_id = payload.get("exerciseId", "")
+                answers = payload.get("answers", {})
+                ex = curriculum_data.EXERCISES_BY_ID.get(ex_id)
+                if not ex or ex.get("kind") != "concept":
+                    self._send_json({"error": f"Unknown concept check: {ex_id}"}, status=404)
+                    return
+                result = curriculum_data.grade_concept_check(ex, answers if isinstance(answers, dict) else {})
+                if result.get("passed"):
+                    prog = _load_progress()
+                    if ex_id not in prog["completed"]:
+                        prog["completed"].append(ex_id)
+                    _save_progress(prog)
+                    result["completed"] = prog["completed"]
+                self._send_json(result)
+                return
+
             if path == "/api/v2_eval":
                 res = eda_runner.evaluate_bitwidth_expr(payload)
                 self._send_json(res)

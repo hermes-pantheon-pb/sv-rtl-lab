@@ -1258,6 +1258,154 @@ body.theme-wafer .ref-tab.active { color: #05201b; }
   cursor: pointer;
 }
 
+/* Concept Check / Analytical Warm-Up Surface (M*.0) */
+.ex-pill.kind-concept {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.ex-pill.kind-concept.active {
+  border-style: solid;
+}
+.concept-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+.concept-header-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--accent);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.concept-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.concept-header-card h3 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+}
+.concept-sources {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+.cq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cq-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.cq-card.pass { border-color: var(--ok); }
+.cq-card.fail { border-color: var(--crimson); }
+.cq-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.cq-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.cq-src {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.cq-prompt {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.cq-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cq-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  cursor: pointer;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.cq-option:hover { border-color: var(--accent); }
+.cq-option.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cq-option input[type="radio"] {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+.cq-input {
+  width: min(360px, 100%);
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+.cq-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.cq-feedback {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.48;
+}
+.cq-feedback.pass {
+  background: var(--ok-soft);
+  border: 1px solid var(--ok);
+  color: var(--ink);
+}
+.cq-feedback.fail {
+  background: var(--crimson-soft);
+  border: 1px solid var(--crimson);
+  color: var(--ink);
+}
+.concept-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* Introduction / Start Here Landing Page */
 .rail-intro-btn {
   width: 100%;

@@ -76,9 +76,9 @@ Fully implemented and documented in [SETUP_AND_DEPS.md](SETUP_AND_DEPS.md), [set
 
 ---
 
-## 5. Detailed Curriculum Roadmap — 5 Parts · 16 Modules (64 Exercises)
+## 5. Detailed Curriculum Roadmap — 5 Parts · 16 Modules (80 Exercises: 16 Concept Checks + 64 HDL Labs)
 
-Every module contains **4 structured exercises** (`X.1` Canonical Component / Language Drill, `X.2` 5-Stage Debug Triage / Bug Hunt, `X.3` Waveform Reconstruction / Subsystem Design, `X.4` RS5 Contextualization Challenge) plus **Curated Video Lectures** and **RS5 Twin Cards**.
+Every module contains **5 structured exercises**: an analytical warm-up **`X.0` Concept Check** (3 renowned-source questions on code prediction, exact bit/hex/math calculation, and bug triage) followed by **4 hands-on RTL/TB labs** (`X.1` Canonical Component / Language Drill, `X.2` 5-Stage Debug Triage / Bug Hunt, `X.3` Waveform Reconstruction / Subsystem Design, `X.4` RS5 Contextualization Challenge), plus **Curated Video Lectures** and **RS5 Twin Cards**.
 
 ---
 
