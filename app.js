@@ -27,6 +27,17 @@
     },
     bridgeTimer: null,
     activeRefTab: "playbook",
+    layout: {
+      preset: "balanced", // "balanced" | "code" | "debug" | "stack" | "custom"
+      leftPct: 48,
+      waveH: 260,
+      diagH: 260,
+      expanded: null, // null | "editor" | "wave" | "diag"
+      solo: null,     // null | "editor" | "wave" | "diag"
+      railCollapsed: false,
+      briefCollapsed: false,
+      focusedTile: "editor",
+    },
   };
 
   // ---------- Helpers ----------
@@ -1304,12 +1315,14 @@
     });
 
     if (ex.kind === "concept") {
+      $("wb-tiling-bar").classList.add("hidden");
       $("hdl-workbench").classList.add("hidden");
       $("concept-workbench").classList.remove("hidden");
       renderConceptWorkbench(ex, null);
       return;
     }
 
+    $("wb-tiling-bar").classList.remove("hidden");
     $("concept-workbench").classList.add("hidden");
     $("hdl-workbench").classList.remove("hidden");
     const buf = ensureBuffers(ex);
@@ -1320,7 +1333,10 @@
     card.innerHTML = `
       <div class="ex-brief-head">
         <h3>${escHtml(ex.code)} · ${renderRichText(ex.title)}</h3>
-        <span class="mb-code">${escHtml(ex.badge)} · ${escHtml(ex.difficulty)} · ${renderRichText(editLabel)}</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span class="mb-code">${escHtml(ex.badge)} · ${escHtml(ex.difficulty)} · ${renderRichText(editLabel)}</span>
+          <button type="button" class="btn-brief-fold" id="btn-toggle-brief" title="Fold or expand exercise brief to give Code Editor more height">${state.layout.briefCollapsed ? "▸ Brief" : "▾ Fold"}</button>
+        </div>
       </div>
       <div class="ex-stmt">${renderRichText(ex.statement)}</div>
       ${
@@ -1342,6 +1358,11 @@
           : ""
       }
     `;
+    $("btn-toggle-brief").addEventListener("click", () => {
+      state.layout.briefCollapsed = !state.layout.briefCollapsed;
+      applyWorkbenchLayout();
+    });
+    applyWorkbenchLayout(false);
 
     // Setup editor tabs
     const tabs = $("editor-tabs");
@@ -1989,6 +2010,295 @@
     } catch (_) {}
   }
 
+  // ---------- Hyprland-Style Dynamic Tiling & Split Resizers ----------
+  const LAYOUT_STORAGE_KEY = "sv_rtl_lab_layout_v1";
+
+  function loadSavedLayout() {
+    try {
+      const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (typeof saved.leftPct === "number") state.layout.leftPct = Math.min(78, Math.max(22, saved.leftPct));
+      if (typeof saved.waveH === "number") state.layout.waveH = Math.min(620, Math.max(140, saved.waveH));
+      if (typeof saved.diagH === "number") state.layout.diagH = Math.min(620, Math.max(140, saved.diagH));
+      if (typeof saved.preset === "string") state.layout.preset = saved.preset;
+      if (typeof saved.railCollapsed === "boolean") state.layout.railCollapsed = saved.railCollapsed;
+      if (typeof saved.briefCollapsed === "boolean") state.layout.briefCollapsed = saved.briefCollapsed;
+    } catch (_) {
+      // Ignore malformed storage
+    }
+  }
+
+  function applyWorkbenchLayout(save = true) {
+    const lay = state.layout;
+    const shell = document.querySelector(".lab-shell");
+    const grid = $("hdl-workbench");
+    const brief = $("ex-brief-card");
+
+    if (shell) {
+      shell.classList.toggle("rail-collapsed", !!lay.railCollapsed);
+      const rlbl = $("rail-toggle-label");
+      if (rlbl) rlbl.textContent = lay.railCollapsed ? "Show Rail" : "Hide Rail";
+    }
+
+    if (grid) {
+      grid.classList.remove("layout-stack", "expand-editor", "expand-wave", "expand-diag", "solo-editor", "solo-wave", "solo-diag");
+
+      if (lay.solo) {
+        grid.classList.add("solo-" + lay.solo);
+        grid.style.removeProperty("--wb-left-pct");
+        grid.style.removeProperty("--wb-wave-h");
+        grid.style.removeProperty("--wb-diag-h");
+      } else if (lay.expanded) {
+        grid.classList.add("expand-" + lay.expanded);
+        grid.style.removeProperty("--wb-left-pct");
+        grid.style.removeProperty("--wb-wave-h");
+        grid.style.removeProperty("--wb-diag-h");
+      } else {
+        if (lay.preset === "stack") {
+          grid.classList.add("layout-stack");
+        }
+        grid.style.setProperty("--wb-left-pct", `${lay.leftPct}%`);
+        grid.style.setProperty("--wb-wave-h", `${lay.waveH}px`);
+        grid.style.setProperty("--wb-diag-h", `${lay.diagH}px`);
+      }
+    }
+
+    // Brief fold (auto-folded during editor expand/solo, or manual fold)
+    const shouldFoldBrief = lay.briefCollapsed || lay.expanded === "editor" || lay.solo === "editor";
+    if (brief) brief.classList.toggle("brief-collapsed", shouldFoldBrief);
+    const foldBtn = $("btn-toggle-brief");
+    if (foldBtn) foldBtn.textContent = shouldFoldBrief ? "▸ Brief" : "▾ Fold";
+
+    // Sync active button states
+    document.querySelectorAll("[data-wb-preset]").forEach((b) => {
+      b.classList.toggle("active", !lay.solo && !lay.expanded && b.dataset.wbPreset === lay.preset);
+    });
+    document.querySelectorAll("[data-tile-expand]").forEach((b) => {
+      const on = lay.expanded === b.dataset.tileExpand;
+      b.classList.toggle("active", on);
+      b.textContent = on ? "⤡" : "⤢";
+    });
+    document.querySelectorAll("[data-tile-solo]").forEach((b) => {
+      const on = lay.solo === b.dataset.tileSolo;
+      b.classList.toggle("active", on);
+      b.textContent = on ? "✕" : "⛶";
+    });
+    document.querySelectorAll(".wb-tile").forEach((t) => {
+      t.classList.toggle("tile-focused", t.dataset.tile === lay.focusedTile);
+    });
+
+    if (save) {
+      try {
+        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify({
+          leftPct: lay.leftPct,
+          waveH: lay.waveH,
+          diagH: lay.diagH,
+          preset: lay.preset,
+          railCollapsed: lay.railCollapsed,
+          briefCollapsed: lay.briefCollapsed,
+        }));
+      } catch (_) {}
+    }
+
+    // Keep VCD Canvas crisp after layout change & after CSS Bezier transition
+    if (state.wave.data && state.activeView === "view-workbench") {
+      requestAnimationFrame(() => drawWaveform());
+      setTimeout(() => drawWaveform(), 240);
+    }
+  }
+
+  function setupTilingControls() {
+    loadSavedLayout();
+
+    // Sidebar Rail Toggle
+    $("btn-toggle-rail").addEventListener("click", () => {
+      state.layout.railCollapsed = !state.layout.railCollapsed;
+      applyWorkbenchLayout();
+    });
+
+    // Tiling Preset Buttons
+    document.querySelectorAll("[data-wb-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.wbPreset;
+        state.layout.expanded = null;
+        state.layout.solo = null;
+        state.layout.preset = p;
+        if (p === "balanced") {
+          state.layout.leftPct = 48;
+          state.layout.waveH = 260;
+          state.layout.diagH = 260;
+        } else if (p === "code") {
+          state.layout.leftPct = 72;
+        } else if (p === "debug") {
+          state.layout.leftPct = 28;
+        }
+        applyWorkbenchLayout();
+      });
+    });
+
+    // Reset All Splits
+    $("btn-wb-reset-layout").addEventListener("click", () => {
+      state.layout.preset = "balanced";
+      state.layout.leftPct = 48;
+      state.layout.waveH = 260;
+      state.layout.diagH = 260;
+      state.layout.expanded = null;
+      state.layout.solo = null;
+      state.layout.briefCollapsed = false;
+      applyWorkbenchLayout();
+    });
+
+    // Per-Tile Adaptive Expand (⤢) — sibling panes stay visible and adapt!
+    document.querySelectorAll("[data-tile-expand]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const tile = btn.dataset.tileExpand;
+        state.layout.focusedTile = tile;
+        state.layout.solo = null;
+        state.layout.expanded = state.layout.expanded === tile ? null : tile;
+        applyWorkbenchLayout();
+      });
+    });
+
+    // Per-Tile Solo / Full-Workbench Monocle (⛶)
+    document.querySelectorAll("[data-tile-solo]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const tile = btn.dataset.tileSolo;
+        state.layout.focusedTile = tile;
+        state.layout.expanded = null;
+        state.layout.solo = state.layout.solo === tile ? null : tile;
+        applyWorkbenchLayout();
+      });
+    });
+
+    // Active-Tile Focus Border (Hyprland active_border)
+    document.querySelectorAll(".wb-tile").forEach((tileEl) => {
+      const setFocus = () => {
+        if (state.layout.focusedTile !== tileEl.dataset.tile) {
+          state.layout.focusedTile = tileEl.dataset.tile;
+          document.querySelectorAll(".wb-tile").forEach((t) => {
+            t.classList.toggle("tile-focused", t.dataset.tile === state.layout.focusedTile);
+          });
+        }
+      };
+      tileEl.addEventListener("pointerdown", setFocus);
+      tileEl.addEventListener("focusin", setFocus);
+    });
+
+    // Draggable Horizontal Split Divider (Code <-> Debug)
+    const splitH = $("wb-split-h");
+    const grid = $("hdl-workbench");
+    splitH.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.layout.expanded = null;
+      state.layout.solo = null;
+      state.layout.preset = "custom";
+      splitH.classList.add("dragging");
+      grid.classList.add("is-dragging");
+      const rect = grid.getBoundingClientRect();
+
+      const onMove = (ev) => {
+        const pct = ((ev.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
+        state.layout.leftPct = Math.round(Math.min(78, Math.max(22, pct)) * 10) / 10;
+        grid.style.setProperty("--wb-left-pct", `${state.layout.leftPct}%`);
+        if (state.wave.data) drawWaveform();
+      };
+      const onUp = () => {
+        splitH.classList.remove("dragging");
+        grid.classList.remove("is-dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        applyWorkbenchLayout();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+    splitH.addEventListener("dblclick", () => {
+      state.layout.expanded = null;
+      state.layout.solo = null;
+      state.layout.preset = "balanced";
+      state.layout.leftPct = 48;
+      applyWorkbenchLayout();
+    });
+
+    // Draggable Vertical Split Divider (Waveform <-> Diagnostics)
+    const splitV = $("wb-split-v");
+    splitV.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const startY = e.clientY;
+      const startWave = $("wave-viewport").getBoundingClientRect().height || state.layout.waveH;
+      const startDiag = document.querySelector("#diag-panel .diag-body").getBoundingClientRect().height || state.layout.diagH;
+      const totalH = Math.max(320, startWave + startDiag);
+
+      state.layout.expanded = null;
+      state.layout.solo = null;
+      splitV.classList.add("dragging");
+      grid.classList.add("is-dragging");
+
+      const onMove = (ev) => {
+        const dy = ev.clientY - startY;
+        const newWave = Math.round(Math.min(totalH - 140, Math.max(140, startWave + dy)));
+        const newDiag = Math.round(Math.max(140, totalH - newWave));
+        state.layout.waveH = newWave;
+        state.layout.diagH = newDiag;
+        grid.style.setProperty("--wb-wave-h", `${newWave}px`);
+        grid.style.setProperty("--wb-diag-h", `${newDiag}px`);
+      };
+      const onUp = () => {
+        splitV.classList.remove("dragging");
+        grid.classList.remove("is-dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        applyWorkbenchLayout();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+    splitV.addEventListener("dblclick", () => {
+      state.layout.expanded = null;
+      state.layout.solo = null;
+      state.layout.waveH = 260;
+      state.layout.diagH = 260;
+      applyWorkbenchLayout();
+    });
+
+    // Keyboard shortcuts: Esc restores Solo/Expand; Ctrl+Enter grades current HDL exercise
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!$("ref-backdrop").classList.contains("hidden")) {
+          $("ref-backdrop").classList.add("hidden");
+          return;
+        }
+        if (state.layout.solo || state.layout.expanded) {
+          state.layout.solo = null;
+          state.layout.expanded = null;
+          applyWorkbenchLayout();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (state.activeView === "view-workbench" && !$("hdl-workbench").classList.contains("hidden")) {
+          e.preventDefault();
+          runAction("grade");
+        }
+      }
+    });
+
+    // ResizeObserver keeps Canvas VCD Waveform crisp across every resize/tile change
+    if (typeof ResizeObserver !== "undefined") {
+      const vp = $("wave-viewport");
+      let rafId = null;
+      const ro = new ResizeObserver(() => {
+        if (!state.wave.data || state.activeView !== "view-workbench") return;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => drawWaveform());
+      });
+      ro.observe(vp);
+    }
+
+    applyWorkbenchLayout(false);
+  }
+
   // ---------- Bootstrap ----------
   async function init() {
     const [health, curriculum, progress] = await Promise.all([
@@ -2018,6 +2328,7 @@
     renderRail();
     selectIntro();
     setupWaveEvents();
+    setupTilingControls();
 
     // Wire topbar & tabs
     $("brand-home-btn").addEventListener("click", () => selectIntro());

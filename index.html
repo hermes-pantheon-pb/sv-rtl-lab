@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=5" />
+  <link rel="stylesheet" href="/style.css?v=6" />
 </head>
 <body class="theme-blueprint">
   <!-- Top Engineering Bar -->
@@ -24,6 +24,9 @@
     </div>
 
     <div class="topbar-controls">
+      <button class="top-btn" id="btn-toggle-rail" type="button" title="Collapse or expand the left syllabus sidebar (Hyprland Zen mode)">
+        <span>◧</span> <span id="rail-toggle-label">Hide Rail</span>
+      </button>
       <div class="engine-pill" id="engine-pill" title="Toggle between Real EDA (Verilator + Icarus + Yosys) and Zero-Dependency Standalone Mode">
         <span class="engine-dot" id="engine-dot"></span>
         <span class="engine-label" id="engine-label">Detecting EDA...</span>
@@ -108,36 +111,51 @@
 
       <!-- VIEW 2: Unified RTL Engineering Workbench -->
       <section class="stage-view" id="view-workbench">
-        <div class="exercise-strip" id="exercise-strip"></div>
+        <div class="wb-top-row">
+          <div class="exercise-strip" id="exercise-strip"></div>
+          <div class="wb-tiling-bar" id="wb-tiling-bar" title="Hyprland-style tiling presets &amp; adaptive split controls (drag dividers or click ⤢ / ⛶ on any tile)">
+            <span class="wtb-label">TILE</span>
+            <button type="button" class="wtb-btn active" data-wb-preset="balanced" title="50/50 Balanced Split">◫ 50/50</button>
+            <button type="button" class="wtb-btn" data-wb-preset="code" title="Expand Code (72/28)">◧ Code</button>
+            <button type="button" class="wtb-btn" data-wb-preset="debug" title="Expand Debug &amp; VCD (28/72)">◨ Debug</button>
+            <button type="button" class="wtb-btn" data-wb-preset="stack" title="Vertical Stack (Full-Width Top/Bottom)">⬒ Stack</button>
+            <button type="button" class="wtb-btn" id="btn-wb-reset-layout" title="Reset all tile splits &amp; expand states (Esc)">↺</button>
+          </div>
+        </div>
 
         <!-- Concept Check / Analytical Exercise Surface (M*.0) -->
         <div class="concept-shell hidden" id="concept-workbench"></div>
 
         <div class="workbench-grid" id="hdl-workbench">
           <!-- Left: Brief + Editor -->
-          <div class="wb-left">
+          <div class="wb-left" id="wb-left">
             <div class="ex-brief-card" id="ex-brief-card"></div>
 
-            <div class="editor-shell">
+            <div class="editor-shell wb-tile" id="tile-editor" data-tile="editor">
               <div class="editor-header">
                 <div class="editor-tabs" id="editor-tabs">
                   <button class="ed-tab active" data-file="dut" type="button">dut.sv</button>
                   <button class="ed-tab" data-file="tb" type="button">tb.sv</button>
                 </div>
                 <div class="editor-actions">
-                  <button class="btn-ghost-sm" id="btn-reset-code" type="button" title="Reset current file to starter template">↺ Reset Starter</button>
-                  <button class="btn-ghost-sm" id="btn-load-solution" type="button" title="Reveal reference solution">💡 Load Solution</button>
+                  <button class="btn-ghost-sm" id="btn-reset-code" type="button" title="Reset current file to starter template">↺ Reset</button>
+                  <button class="btn-ghost-sm" id="btn-load-solution" type="button" title="Reveal reference solution">💡 Solution</button>
+                  <button class="btn-tile-ctrl" data-tile-expand="editor" type="button" title="Adaptive Expand Code Editor (sibling debug adapts to 28%)">⤢</button>
+                  <button class="btn-tile-ctrl" data-tile-solo="editor" type="button" title="Solo Full-Workbench Code Editor (Esc to restore)">⛶</button>
                 </div>
               </div>
-              <div class="editor-body">
+              <div class="editor-body" id="editor-body">
                 <pre class="line-numbers" id="editor-lines" aria-hidden="true">1</pre>
                 <textarea id="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
               </div>
             </div>
           </div>
 
+          <!-- Draggable Horizontal Hyprland Split Divider -->
+          <div class="wb-splitter-h" id="wb-split-h" role="separator" aria-orientation="vertical" title="Drag to resize Code vs. Debug columns · Double-click for 50/50"></div>
+
           <!-- Right: Run Controls + 5-Stage Debug Triage + VCD Viewer + Logs -->
-          <div class="wb-right">
+          <div class="wb-right" id="wb-right">
             <div class="run-toolbar">
               <button class="run-btn" data-action="lint" id="btn-run-lint" type="button">
                 <span class="step-num">1</span> Lint
@@ -148,7 +166,7 @@
               <button class="run-btn" data-action="synth" id="btn-run-synth" type="button">
                 <span class="step-num">5</span> Synthesize
               </button>
-              <button class="run-btn primary" data-action="grade" id="btn-run-grade" type="button">
+              <button class="run-btn primary" data-action="grade" id="btn-run-grade" type="button" title="Shortcut: Ctrl+Enter">
                 ▶ Grade All 5 Stages
               </button>
             </div>
@@ -159,7 +177,7 @@
             <div class="triage-strip" id="triage-strip"></div>
 
             <!-- Interactive VCD Waveform Viewer -->
-            <div class="wave-panel" id="wave-panel">
+            <div class="wave-panel wb-tile" id="wave-panel" data-tile="wave">
               <div class="wave-header">
                 <div class="wave-title">
                   <span>📈</span> Interactive VCD Waveform Viewer
@@ -176,6 +194,8 @@
                   <button class="btn-ghost-xs" id="btn-wave-zoom-out" type="button" title="Zoom Out">−</button>
                   <button class="btn-ghost-xs" id="btn-wave-fit" type="button" title="Fit Full Trace">Fit</button>
                   <button class="btn-diff-jump hidden" id="btn-wave-jump-diff" type="button">Jump to t_fail</button>
+                  <button class="btn-tile-ctrl light" data-tile-expand="wave" type="button" title="Adaptive Expand Waveform (Code &amp; Diagnostics adapt)">⤢</button>
+                  <button class="btn-tile-ctrl light" data-tile-solo="wave" type="button" title="Solo Full-Workbench Waveform (Esc to restore)">⛶</button>
                 </div>
               </div>
               <div class="wave-viewport" id="wave-viewport">
@@ -189,13 +209,22 @@
               </div>
             </div>
 
+            <!-- Draggable Vertical Divider between Waveform and Diagnostics -->
+            <div class="wb-splitter-v" id="wb-split-v" role="separator" aria-orientation="horizontal" title="Drag to resize Waveform vs. Diagnostics height · Double-click to reset"></div>
+
             <!-- Diagnostic Inspector Tabs -->
-            <div class="diag-panel">
-              <div class="diag-tabs" id="diag-tabs">
-                <button class="diag-tab active" data-pane="pane-lint" type="button">Stage 1 · Lint <span class="tab-badge" id="badge-lint">–</span></button>
-                <button class="diag-tab" data-pane="pane-console" type="button">Stage 2 · Console <span class="tab-badge" id="badge-console">–</span></button>
-                <button class="diag-tab" data-pane="pane-diff" type="button">Stage 3–4 · Diff &amp; X/Z <span class="tab-badge" id="badge-diff">–</span></button>
-                <button class="diag-tab" data-pane="pane-synth" type="button">Stage 5 · Synthesis <span class="tab-badge" id="badge-synth">–</span></button>
+            <div class="diag-panel wb-tile" id="diag-panel" data-tile="diag">
+              <div class="diag-tabs-row">
+                <div class="diag-tabs" id="diag-tabs">
+                  <button class="diag-tab active" data-pane="pane-lint" type="button">Stage 1 · Lint <span class="tab-badge" id="badge-lint">–</span></button>
+                  <button class="diag-tab" data-pane="pane-console" type="button">Stage 2 · Console <span class="tab-badge" id="badge-console">–</span></button>
+                  <button class="diag-tab" data-pane="pane-diff" type="button">Stage 3–4 · Diff &amp; X/Z <span class="tab-badge" id="badge-diff">–</span></button>
+                  <button class="diag-tab" data-pane="pane-synth" type="button">Stage 5 · Synthesis <span class="tab-badge" id="badge-synth">–</span></button>
+                </div>
+                <div class="diag-tile-actions">
+                  <button class="btn-tile-ctrl light" data-tile-expand="diag" type="button" title="Adaptive Expand Diagnostics (Code &amp; Waveform adapt)">⤢</button>
+                  <button class="btn-tile-ctrl light" data-tile-solo="diag" type="button" title="Solo Full-Workbench Diagnostics (Esc to restore)">⛶</button>
+                </div>
               </div>
               <div class="diag-body">
                 <div class="diag-pane active" id="pane-lint"><p class="muted">Run Lint or Grade to inspect Verilator / AST diagnostics.</p></div>
@@ -247,6 +276,6 @@
     </form>
   </div>
 
-  <script src="/app.js?v=5"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>
