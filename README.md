@@ -38,6 +38,31 @@
 
 ---
 
+## Screenshots
+
+### Introduction & 5-Part Roadmap (Blueprint Vellum Light Theme)
+![Introduction & 5-Part Roadmap](docs/screenshots/01-intro-roadmap.png)
+
+### RTL Workbench: 5-Stage Debug Triage, Golden VCD Diff & Yosys Latch Detection (Silicon Wafer Dark Theme)
+![RTL Workbench with 5-Stage Debug Triage & Golden VCD Diff](docs/screenshots/04-workbench-dark-triage-diff.png)
+
+### Hyprland-Style Dynamic Tiling — RS5 Capstone II (`periph2.sv` Dot-Product Passing All 5 Real EDA Stages)
+![Hyprland-Style Dynamic Tiling on RS5 Capstone II](docs/screenshots/05-hyprland-tiling-rs5-capstone.png)
+
+### Warm-Up Concept Check (`M4.0` — IEEE 1800 Bit-Width & Signedness Diagnostics)
+![Interactive Concept Check Warm-Up](docs/screenshots/03-concept-check.png)
+
+### Theory Cards & Side-by-Side `"In Real RS5 → rtl/..."` Component Twins
+![Theory Cards and Real RS5 Component Twins](docs/screenshots/02-theory-rs5-twin-videos.png)
+
+### Concept Visualizer V1 — Stratified Event-Scheduler Stepper (`=` vs. `<=`, M5) & Curated Video Lectures
+![Concept Visualizer V1 — Stratified Event-Scheduler Stepper](docs/screenshots/06-visualizer-v1-scheduler.png)
+
+### Concept Visualizer V3 — RS5 4-Stage Pipeline Hazards (`IF → ID → XU → WB`, M14) & Video Lectures
+![Concept Visualizer V3 — RS5 4-Stage Pipeline & Interrupt Explorer](docs/screenshots/07-visualizer-v3-rs5-pipeline.png)
+
+---
+
 ## Quick Start (Choose One Mode)
 
 **Prerequisite:** `git` and **Python 3.10+** (standard library only; no `pip` packages required).

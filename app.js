@@ -1401,12 +1401,12 @@
     ["badge-lint", "badge-console", "badge-diff", "badge-synth"].forEach((id) => ($(id).textContent = "–"));
   }
 
-  function switchEditorTab(fileKey) {
+  function switchEditorTab(fileKey, skipSave = false) {
     const ex = getExercise(state.currentExerciseId);
     const buf = ensureBuffers(ex);
-    // Save current editor content first
+    // Save current editor content first (unless intentionally replacing buffer)
     const ed = $("code-editor");
-    if (ed.dataset.loadedEx === ex.id && ed.dataset.loadedTab) {
+    if (!skipSave && ed.dataset.loadedEx === ex.id && ed.dataset.loadedTab) {
       buf[ed.dataset.loadedTab] = ed.value;
     }
     state.activeFileTab = fileKey;
@@ -1665,7 +1665,7 @@
     const canvas = $("wave-canvas");
     const viewport = $("wave-viewport");
     const dpr = window.devicePixelRatio || 1;
-    const labelW = 165;
+    const labelW = 205;
     const rowH = 30;
     const headerH = 24;
     const basePlotW = Math.max(460, (viewport.clientWidth || 640) - labelW - 14);
@@ -1753,7 +1753,7 @@
       ctx.fillStyle = isDiffSig ? "#fda4af" : sig.hasX ? "#fbbf24" : "#e2e8f0";
       ctx.font = "600 11.5px 'JetBrains Mono', monospace";
       const labelTxt = sig.width > 1 ? `${sig.name}[${sig.width - 1}:0]` : sig.name;
-      ctx.fillText(labelTxt.slice(0, 17), 8, yMid + 4);
+      ctx.fillText(labelTxt.slice(0, 16), 8, yMid + 4);
 
       // Signal trace
       const ch = sig.changes;
@@ -1867,7 +1867,7 @@
       if (!state.wave.data) return;
       const rect = canvas.getBoundingClientRect();
       const x = ev.clientX - rect.left;
-      const labelW = 165;
+      const labelW = 205;
       const plotW = Math.max(1, rect.width - labelW - 14);
       const frac = Math.max(0, Math.min(1, (x - labelW) / plotW));
       state.wave.cursorTime = Math.round(frac * state.wave.data.endTime);
@@ -2394,10 +2394,10 @@
       const buf = ensureBuffers(ex);
       if (ex.editTarget === "tb") {
         buf.tb = ex.solutionTb || "";
-        switchEditorTab("tb");
+        switchEditorTab("tb", true);
       } else {
         buf.dut = ex.solutionDut || "";
-        switchEditorTab("dut");
+        switchEditorTab("dut", true);
       }
     });
 
