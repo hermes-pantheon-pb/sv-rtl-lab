@@ -264,7 +264,7 @@
           </p>
           <div class="intro-stats">
             <span class="intro-stat-pill">5 Parts · 16 Modules · ${totalEx} Exercises (${conceptCount} Concept + ${hdlCount} HDL)</span>
-            <span class="intro-stat-pill">⏱ 1-Week Pace: ${fmtMinutes(studyPlan.totalMinutes)} (${fmtMinutes(remainingMins)} left · ${escHtml(studyPlan.dailyRangeLabel)})</span>
+            <span class="intro-stat-pill">⏱ 5-Day Pace: ${fmtMinutes(studyPlan.totalMinutes)} (${fmtMinutes(remainingMins)} left · ${escHtml(studyPlan.dailyRangeLabel)})</span>
             <span class="intro-stat-pill">3 Visualizers (V1 · V2 · V3) · 29 Videos</span>
             <span class="intro-stat-pill ${isReal ? "ok" : ""}">
               ${isReal ? "● Real EDA Ready (Verilator + Icarus + Yosys)" : "● Standalone Mode (Zero-Dep)"}
@@ -330,8 +330,8 @@
 
         <section>
           <div class="intro-section-head">
-            <h3>🗓️ Suggested 7-Day Part-Time Study Plan (~2h 45m – 3h 15m / day)</h3>
-            <span class="muted">Realistic pacing for a busy week (${fmtMinutes(studyPlan.totalMinutes)} total). Use the topbar ⏱ timer to track each module or run 25/5 Pomodoros.</span>
+            <h3>🗓️ Suggested 5-Day Study Plan (~4h 10m–4h 30m/day full · ~3h 15m/day fast-track)</h3>
+            <span class="muted">Balanced 5-day pace (${fmtMinutes(studyPlan.totalMinutes)} full, or ~${fmtMinutes(studyPlan.fastTrackTotalMinutes || 990)} watching videos only when needed). Track each module with the topbar ⏱ timer.</span>
           </div>
           <div class="plan-grid">
             ${(studyPlan.days || [])
@@ -342,7 +342,7 @@
                   <article class="plan-day-card ${allDone ? "day-done" : ""}">
                     <div class="plan-day-top">
                       <span class="plan-day-num">${escHtml(d.label.toUpperCase())}${allDone ? " ✓" : ""}</span>
-                      <span class="plan-day-hrs">⏱ ${fmtMinutes(d.totalMinutes)}</span>
+                      <span class="plan-day-hrs" title="Full completion time (Fast-track skipping optional videos: ~${fmtMinutes(d.fastTrackMinutes || d.totalMinutes)})">⏱ ${fmtMinutes(d.totalMinutes)}${d.fastTrackMinutes ? ` · ⚡${fmtMinutes(d.fastTrackMinutes)}` : ""}</span>
                     </div>
                     <div class="plan-day-theme">${escHtml(d.theme)}</div>
                     <div class="plan-day-mods">
@@ -2484,8 +2484,8 @@
       $("tp-context-label").textContent = `M${m.id} (Day ${m.recommendedDay || 1}) · ${m.timeBreakdown || ""}`;
       $("tp-bar-meta").textContent = `Logged on M${m.id}: ${fmtMinutes(Math.floor(modLogged / 60))} / Est. ${fmtMinutes(m.estimatedMinutes)} (${pct}%)`;
     } else {
-      const plan = (state.curriculum && state.curriculum.studyPlan) || { totalMinutes: 1290 };
-      $("tp-context-label").textContent = `1-Week Part-Time Plan · ${fmtMinutes(plan.totalMinutes)} total (~3h/day)`;
+      const plan = (state.curriculum && state.curriculum.studyPlan) || { totalMinutes: 1290, fastTrackTotalMinutes: 990 };
+      $("tp-context-label").textContent = `5-Day Plan · ${fmtMinutes(plan.totalMinutes)} full (~${fmtMinutes(plan.fastTrackTotalMinutes || 990)} fast-track)`;
       $("tp-bar-meta").textContent = `Select any module to track its budget directly`;
     }
 
