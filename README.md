@@ -109,7 +109,7 @@ docker compose up --build
 Open **http://localhost:8095**.
 
 ### Custom Host / Port
-If port `8095` is already in use, pass `--port`:
+By default, `web_server.py` binds to `0.0.0.0:8095` (accessible via `http://localhost:8095` locally or `http://<machine-ip>:8095` from a host/VM/LAN). To restrict to localhost only or change the port:
 ```bash
 python3 web_server.py --host 127.0.0.1 --port 8096
 ```

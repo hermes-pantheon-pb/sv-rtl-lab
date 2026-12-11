@@ -15,7 +15,7 @@ The browser UI includes an **💬 IDE Bridge** drawer backed by `chat_bridge.jso
 1. **Ensure the workbench server is running** (as a background daemon):
    ```bash
    # Use .venv/bin/python if ./setup.sh created it, otherwise python3
-   python3 web_server.py --host 127.0.0.1 --port 8095
+   python3 web_server.py --host 0.0.0.0 --port 8095
    ```
 2. **Claim the active responder position:**
    ```bash
