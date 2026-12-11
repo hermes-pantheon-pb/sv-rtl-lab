@@ -191,6 +191,13 @@ class SVLabHandler(BaseHTTPRequestHandler):
                     prog["preferredMode"] = payload["preferredMode"]
                 if "completed" in payload and isinstance(payload["completed"], list):
                     prog["completed"] = payload["completed"]
+                if "timeSpentByModule" in payload and isinstance(payload["timeSpentByModule"], dict):
+                    ts = prog.setdefault("timeSpentByModule", {})
+                    for k, v in payload["timeSpentByModule"].items():
+                        if isinstance(v, (int, float)) and v >= 0:
+                            ts[str(k)] = int(v)
+                if "totalStudySeconds" in payload and isinstance(payload["totalStudySeconds"], (int, float)):
+                    prog["totalStudySeconds"] = max(0, int(payload["totalStudySeconds"]))
                 _save_progress(prog)
                 self._send_json(prog)
                 return

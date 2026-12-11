@@ -72,11 +72,43 @@ _HDL_EXERCISES_BY_ID: Dict[str, Dict[str, Any]] = {
     )
 }
 
+# Realistic 7-Day Part-Time Study Pacing (~2.75–3.25 hrs/day, 21h 30m total across 16 Modules)
+MODULE_PACING: Dict[int, Dict[str, Any]] = {
+    1:  {"estimatedMinutes": 75,  "recommendedDay": 1, "timeBreakdown": "Theory & Videos ~25m · M1.0 ~10m · 4 HDL Labs ~40m"},
+    2:  {"estimatedMinutes": 90,  "recommendedDay": 1, "timeBreakdown": "5-Stage Playbook & Videos ~30m · M2.0 ~10m · 4 TB/Debug Labs ~50m"},
+    3:  {"estimatedMinutes": 85,  "recommendedDay": 2, "timeBreakdown": "Theory & RS5 Twins ~25m · M3.0 ~10m · 4 Mux/Latch Labs ~50m"},
+    4:  {"estimatedMinutes": 95,  "recommendedDay": 2, "timeBreakdown": "Theory & V2 Visualizer ~30m · M4.0 ~10m · 4 ALU/Arith Labs ~55m"},
+    5:  {"estimatedMinutes": 75,  "recommendedDay": 3, "timeBreakdown": "Theory & V1 Stepper ~25m · M5.0 ~10m · 4 Race/Timing Labs ~40m"},
+    6:  {"estimatedMinutes": 90,  "recommendedDay": 3, "timeBreakdown": "Theory & Videos ~25m · M6.0 ~10m · 4 FF/Shift/Edge Labs ~55m"},
+    7:  {"estimatedMinutes": 95,  "recommendedDay": 4, "timeBreakdown": "Theory & RS5 Twins ~30m · M7.0 ~10m · 4 Counter/RegFile/RAM Labs ~55m"},
+    8:  {"estimatedMinutes": 100, "recommendedDay": 4, "timeBreakdown": "FSM/FSMD Theory ~30m · M8.0 ~10m · 4 FSM/mul/periph Labs ~60m"},
+    9:  {"estimatedMinutes": 75,  "recommendedDay": 5, "timeBreakdown": "Param/Generate Theory ~20m · M9.0 ~10m · 4 Generic Fabric Labs ~45m"},
+    10: {"estimatedMinutes": 65,  "recommendedDay": 5, "timeBreakdown": "Packages/Structs Theory ~20m · M10.0 ~10m · 4 RS5_pkg/SIMD Labs ~35m"},
+    11: {"estimatedMinutes": 55,  "recommendedDay": 5, "timeBreakdown": "Interfaces/VHDL Theory ~15m · M11.0 ~10m · 4 Integration Labs ~30m"},
+    12: {"estimatedMinutes": 75,  "recommendedDay": 6, "timeBreakdown": "TB Tasks/SVA Theory ~20m · M12.0 ~10m · 4 Verification Labs ~45m"},
+    13: {"estimatedMinutes": 65,  "recommendedDay": 6, "timeBreakdown": "Sim-Synth/X-Opt Theory ~20m · M13.0 ~10m · 4 Lint Gauntlet Labs ~35m"},
+    14: {"estimatedMinutes": 55,  "recommendedDay": 6, "timeBreakdown": "RS5 Arch & V3 Explorer ~20m · M14.0 ~10m · 4 Pipeline/PLIC Labs ~25m"},
+    15: {"estimatedMinutes": 90,  "recommendedDay": 7, "timeBreakdown": "RS5_2 ISA Briefing ~20m · M15.0 ~10m · 4 Custom NOR/ADD8S Labs ~60m"},
+    16: {"estimatedMinutes": 105, "recommendedDay": 7, "timeBreakdown": "RS5_3 SoC Briefing ~25m · M16.0 ~10m · 4 MMIO/Dot-Product Labs ~70m"},
+}
+
+SEVEN_DAY_PLAN: List[Dict[str, Any]] = [
+    {"day": 1, "label": "Day 1", "theme": "SV Core & Debug Discipline",      "moduleIds": [1, 2],      "totalMinutes": 165, "tip": "Lock in 4-state `logic` and the 5-Stage Debug Triage Loop early — it speeds up every remaining day."},
+    {"day": 2, "label": "Day 2", "theme": "Combinational Blocks & RV32I ALU", "moduleIds": [3, 4],      "totalMinutes": 180, "tip": "Spend 10 mins in the V2 Bit-Width Visualizer (M4) to immunize yourself against silent unsigned coercion."},
+    {"day": 3, "label": "Day 3", "theme": "Event Scheduler & Sequential Core", "moduleIds": [5, 6],     "totalMinutes": 165, "tip": "Step through all 3 scenarios in V1 (M5) — blocking `=` vs `<=` clicks permanently once you see the NBA queue."},
+    {"day": 4, "label": "Day 4", "theme": "Memory, RegFile & FSMDs",          "moduleIds": [7, 8],      "totalMinutes": 195, "tip": "Heaviest sequential day (3h 15m): split into two 90m blocks with a break between RegFile/RAM (M7) and FSMs (M8)."},
+    {"day": 5, "label": "Day 5", "theme": "Scalable SV Architecture",         "moduleIds": [9, 10, 11], "totalMinutes": 195, "tip": "Three focused language/architecture modules (~1h each) that directly mirror `RS5_pkg.sv`, `plic.sv`, and `Peripherals.sv`."},
+    {"day": 6, "label": "Day 6", "theme": "Verification, Lint & RS5 Pipeline", "moduleIds": [12, 13, 14], "totalMinutes": 195, "tip": "Finish with the V3 Pipeline & 6-Event Interrupt Explorer (M14) so Day 7's capstones feel crystal clear."},
+    {"day": 7, "label": "Day 7", "theme": "RS5 Capstones I & II (ISA + SoC)", "moduleIds": [15, 16],    "totalMinutes": 195, "tip": "Capstone day! Build custom `NOR`/`ADD8S` in the morning (M15) and the signed `periph2.sv` dot-product SoC in the afternoon (M16)."},
+]
+
 # Prepend each module's Concept Check (M*.0) before its 4 HDL Labs (M*.1–M*.4)
 MODULES: List[Dict[str, Any]] = []
 EXERCISES: List[Dict[str, Any]] = []
 for _m in _RAW_MODULES:
     _m_copy = dict(_m)
+    _pace = MODULE_PACING.get(_m["id"], {"estimatedMinutes": 75, "recommendedDay": 1, "timeBreakdown": ""})
+    _m_copy.update(_pace)
     _hdl_ids = list(_m.get("exercises", []))
     _cc = CONCEPT_CHECKS_BY_MODULE.get(_m["id"])
     if _cc:
@@ -179,5 +211,11 @@ def get_public_curriculum() -> Dict[str, Any]:
         "parts": PARTS,
         "modules": MODULES,
         "exercises": EXERCISES,
+        "studyPlan": {
+            "days": SEVEN_DAY_PLAN,
+            "totalMinutes": sum(d["totalMinutes"] for d in SEVEN_DAY_PLAN),
+            "targetDays": 7,
+            "dailyRangeLabel": "~2h 45m – 3h 15m / day (part-time 1-week pace)",
+        },
         "reference": REFERENCE_DATA,
     }

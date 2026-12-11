@@ -38,6 +38,19 @@
       briefCollapsed: false,
       focusedTile: "editor",
     },
+    timer: {
+      mode: "stopwatch", // "stopwatch" | "module" | "pomodoro"
+      running: false,
+      intervalId: null,
+      sessionSeconds: 0,
+      countdownSeconds: 25 * 60,
+      countdownInitial: 25 * 60,
+      pomoPhase: "focus", // "focus" | "break"
+      muted: false,
+      timeSpentByModule: {}, // modId -> seconds
+      totalStudySeconds: 0,
+      ticksSinceSave: 0,
+    },
   };
 
   // ---------- Helpers ----------
@@ -104,9 +117,10 @@
     const dot = $("engine-dot");
     const lbl = $("engine-label");
     dot.className = "engine-dot" + (isReal ? "" : " standalone");
-    lbl.textContent = isReal
-      ? "Real EDA (Verilator + Icarus + Yosys)"
-      : "Standalone Mode (Zero-Dep)";
+    lbl.textContent = isReal ? "Real EDA" : "Standalone";
+    $("engine-pill").title = isReal
+      ? "Real EDA Mode active (Verilator + Icarus Verilog + Yosys) — click Switch for Standalone Mode"
+      : "Zero-Dependency Standalone Mode — click Switch for Real EDA";
 
     const badges = $("tsc-badges");
     const names = ["verilator", "iverilog", "vvp", "yosys"];
@@ -178,10 +192,12 @@
         const dots = (m.exercises || [])
           .map((eid) => `<span class="rm-dot ${state.completed.has(eid) ? "done" : ""}" title="${eid}"></span>`)
           .join("");
+        const estStr = m.estimatedMinutes ? fmtMinutes(m.estimatedMinutes) : "";
+        const dayStr = m.recommendedDay ? `D${m.recommendedDay}` : "";
         btn.innerHTML = `
           <div class="rm-top">
             <span>${escHtml(m.code)}</span>
-            <span>${m.status === "ready" ? `${(m.exercises || []).length} ex` : "Coming"}</span>
+            <span class="rm-time-tag">${m.status === "ready" ? `${dayStr} · ${estStr}` : "Coming"}</span>
           </div>
           <div class="rm-title">${renderRichText(m.title)}</div>
           ${dots ? `<div class="rm-dots">${dots}</div>` : ""}
@@ -227,6 +243,8 @@
 
     const conceptCount = exs.filter((e) => e.kind === "concept").length;
     const hdlCount = totalEx - conceptCount;
+    const studyPlan = state.curriculum.studyPlan || { days: [], totalMinutes: 1290, dailyRangeLabel: "~3h/day" };
+    const remainingMins = calcRemainingMinutes();
     const vizLabels = {
       "v1-scheduler": "V1",
       "v2-bitwidth": "V2",
@@ -245,9 +263,9 @@
             <strong>gaph-pucrs/RS5 RISC-V processor &amp; SoC</strong>.
           </p>
           <div class="intro-stats">
-            <span class="intro-stat-pill">5 Parts · 16 Modules · ${totalEx} Exercises (${conceptCount} Concept Checks + ${hdlCount} HDL Labs)</span>
-            <span class="intro-stat-pill">3 Concept Visualizers (V1 · V2 · V3)</span>
-            <span class="intro-stat-pill">29 Curated Lecture Videos</span>
+            <span class="intro-stat-pill">5 Parts · 16 Modules · ${totalEx} Exercises (${conceptCount} Concept + ${hdlCount} HDL)</span>
+            <span class="intro-stat-pill">⏱ 1-Week Pace: ${fmtMinutes(studyPlan.totalMinutes)} (${fmtMinutes(remainingMins)} left · ${escHtml(studyPlan.dailyRangeLabel)})</span>
+            <span class="intro-stat-pill">3 Visualizers (V1 · V2 · V3) · 29 Videos</span>
             <span class="intro-stat-pill ${isReal ? "ok" : ""}">
               ${isReal ? "● Real EDA Ready (Verilator + Icarus + Yosys)" : "● Standalone Mode (Zero-Dep)"}
             </span>
@@ -312,6 +330,39 @@
 
         <section>
           <div class="intro-section-head">
+            <h3>🗓️ Suggested 7-Day Part-Time Study Plan (~2h 45m – 3h 15m / day)</h3>
+            <span class="muted">Realistic pacing for a busy week (${fmtMinutes(studyPlan.totalMinutes)} total). Use the topbar ⏱ timer to track each module or run 25/5 Pomodoros.</span>
+          </div>
+          <div class="plan-grid">
+            ${(studyPlan.days || [])
+              .map((d) => {
+                const dMods = d.moduleIds.map((id) => getModule(id)).filter(Boolean);
+                const allDone = dMods.every((m) => (m.exercises || []).every((eid) => state.completed.has(eid)));
+                return `
+                  <article class="plan-day-card ${allDone ? "day-done" : ""}">
+                    <div class="plan-day-top">
+                      <span class="plan-day-num">${escHtml(d.label.toUpperCase())}${allDone ? " ✓" : ""}</span>
+                      <span class="plan-day-hrs">⏱ ${fmtMinutes(d.totalMinutes)}</span>
+                    </div>
+                    <div class="plan-day-theme">${escHtml(d.theme)}</div>
+                    <div class="plan-day-mods">
+                      ${dMods
+                        .map((m) => {
+                          const mDone = (m.exercises || []).every((eid) => state.completed.has(eid));
+                          return `<button type="button" class="plan-mod-pill ${mDone ? "done" : ""}" data-intro-mod="${m.id}" title="${escHtml(m.timeBreakdown || "")}">M${m.id} · ${fmtMinutes(m.estimatedMinutes)}</button>`;
+                        })
+                        .join("")}
+                    </div>
+                    <div class="plan-day-tip">${renderRichText(d.tip)}</div>
+                  </article>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+
+        <section>
+          <div class="intro-section-head">
             <h3>Complete 5-Part · 16-Module Curriculum Map</h3>
             <span class="muted">Click any module to open its Theory, Visualizers, Videos, Concept Check warm-up, and 4 HDL Labs.</span>
           </div>
@@ -339,6 +390,7 @@
                               <span class="intro-mod-chip-title">M${m.id} · ${renderRichText(m.title)}</span>
                               <span class="intro-mod-chip-meta">
                                 ${vTag ? `<span class="intro-viz-tag">${vTag}</span>` : ""}
+                                <span>D${m.recommendedDay || 1} · ${fmtMinutes(m.estimatedMinutes || 75)}</span>
                                 <span>${mDone}/${mEx.length}</span>
                               </span>
                             </button>
@@ -401,6 +453,8 @@
     $("mcb-title").innerHTML = renderRichText(m.title);
     $("mcb-subtitle").innerHTML = renderRichText(m.subtitle || "");
     $("mcb-ex-count").textContent = String((m.exercises || []).length);
+    updateModuleTimeBadge();
+    renderTimerUI();
 
     renderRail($("rail-search").value);
     renderStudyView(m);
@@ -2038,7 +2092,7 @@
     if (shell) {
       shell.classList.toggle("rail-collapsed", !!lay.railCollapsed);
       const rlbl = $("rail-toggle-label");
-      if (rlbl) rlbl.textContent = lay.railCollapsed ? "Show Rail" : "Hide Rail";
+      if (rlbl) rlbl.textContent = lay.railCollapsed ? "Show Rail" : "Rail";
     }
 
     if (grid) {
@@ -2299,6 +2353,287 @@
     applyWorkbenchLayout(false);
   }
 
+  // ---------- Integrated Study Timer & 7-Day Pace Engine ----------
+  const TIMER_STORAGE_KEY = "sv_rtl_lab_timer_v1";
+
+  function fmtMinutes(mins) {
+    const m = Math.max(0, Math.round(mins || 0));
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    if (h === 0) return `${rem}m`;
+    return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+  }
+
+  function fmtClock(totalSecs) {
+    const s = Math.max(0, Math.floor(totalSecs || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+  }
+
+  function calcRemainingMinutes() {
+    let rem = 0;
+    for (const m of (state.curriculum && state.curriculum.modules) || []) {
+      const est = m.estimatedMinutes || 75;
+      const exs = m.exercises || [];
+      if (!exs.length) continue;
+      const done = exs.filter((eid) => state.completed.has(eid)).length;
+      rem += est * ((exs.length - done) / exs.length);
+    }
+    return Math.round(rem);
+  }
+
+  function getModuleLoggedSeconds(modId) {
+    return state.timer.timeSpentByModule[String(modId)] || 0;
+  }
+
+  function playTimerChime() {
+    if (state.timer.muted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.14);
+        osc.stop(ctx.currentTime + idx * 0.14 + 0.36);
+      });
+    } catch (_) {}
+  }
+
+  function persistTimerState(syncServer = false) {
+    const t = state.timer;
+    try {
+      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({
+        mode: t.mode,
+        muted: t.muted,
+        timeSpentByModule: t.timeSpentByModule,
+        totalStudySeconds: t.totalStudySeconds,
+      }));
+    } catch (_) {}
+    if (syncServer) {
+      apiPost("/api/progress", {
+        timeSpentByModule: t.timeSpentByModule,
+        totalStudySeconds: t.totalStudySeconds,
+      }).catch(() => {});
+    }
+  }
+
+  function updateModuleTimeBadge() {
+    const m = getModule(state.currentModuleId);
+    const pill = $("mcb-time-pill");
+    if (!m || !pill) return;
+    const est = m.estimatedMinutes || 75;
+    const loggedMin = Math.floor(getModuleLoggedSeconds(m.id) / 60);
+    pill.textContent = `⏱ Est. ${fmtMinutes(est)} · Day ${m.recommendedDay || 1}` + (loggedMin > 0 ? ` · Logged ${fmtMinutes(loggedMin)}` : "");
+    pill.title = m.timeBreakdown || `Estimated ${fmtMinutes(est)} on a 7-day part-time schedule`;
+  }
+
+  function renderTimerUI() {
+    const t = state.timer;
+    const m = getModule(state.currentModuleId);
+    const estSecs = ((m && m.estimatedMinutes) || 75) * 60;
+    const modLogged = m ? getModuleLoggedSeconds(m.id) : t.sessionSeconds;
+
+    let displaySecs = t.sessionSeconds;
+    let phaseLabel = m ? `Module M${m.id} Stopwatch` : "Active Study Stopwatch";
+    let modeTag = "⏱";
+    let pct = 0;
+
+    if (t.mode === "stopwatch") {
+      displaySecs = m ? modLogged : t.sessionSeconds;
+      pct = m ? Math.min(100, Math.round((modLogged / Math.max(estSecs, 1)) * 100)) : 0;
+    } else if (t.mode === "module") {
+      displaySecs = t.countdownSeconds;
+      modeTag = "⏳";
+      phaseLabel = `Countdown (${fmtMinutes(Math.round(t.countdownInitial / 60))} goal)`;
+      pct = Math.min(100, Math.round(((t.countdownInitial - t.countdownSeconds) / Math.max(t.countdownInitial, 1)) * 100));
+    } else if (t.mode === "pomodoro") {
+      displaySecs = t.countdownSeconds;
+      modeTag = t.pomoPhase === "focus" ? "🍅" : "☕";
+      phaseLabel = t.pomoPhase === "focus" ? "Pomodoro Focus (25m)" : "Pomodoro Short Break (5m)";
+      pct = Math.min(100, Math.round(((t.countdownInitial - t.countdownSeconds) / Math.max(t.countdownInitial, 1)) * 100));
+    }
+
+    const clockTxt = fmtClock(displaySecs);
+    $("timer-display").textContent = clockTxt;
+    $("timer-mode-tag").textContent = modeTag;
+    $("timer-pill").classList.toggle("running", t.running);
+    $("btn-timer-playpause").textContent = t.running ? "⏸" : "▶";
+    $("tp-big-time").textContent = clockTxt;
+    $("tp-phase-label").textContent = phaseLabel;
+    $("tp-bar-fill").style.width = `${pct}%`;
+    $("tp-btn-start").textContent = t.running ? "⏸ Pause" : "▶ Start";
+    $("tp-btn-mute").textContent = t.muted ? "🔕" : "🔔";
+    $("tp-total-logged").textContent = fmtMinutes(Math.floor(t.totalStudySeconds / 60));
+    $("tp-total-remaining").textContent = fmtMinutes(calcRemainingMinutes());
+
+    const mcbStart = $("btn-mcb-start-timer");
+    if (mcbStart) mcbStart.textContent = t.running ? "⏸ Pause Timer" : "▶ Time Module";
+
+    if (m) {
+      $("tp-context-label").textContent = `M${m.id} (Day ${m.recommendedDay || 1}) · ${m.timeBreakdown || ""}`;
+      $("tp-bar-meta").textContent = `Logged on M${m.id}: ${fmtMinutes(Math.floor(modLogged / 60))} / Est. ${fmtMinutes(m.estimatedMinutes)} (${pct}%)`;
+    } else {
+      const plan = (state.curriculum && state.curriculum.studyPlan) || { totalMinutes: 1290 };
+      $("tp-context-label").textContent = `1-Week Part-Time Plan · ${fmtMinutes(plan.totalMinutes)} total (~3h/day)`;
+      $("tp-bar-meta").textContent = `Select any module to track its budget directly`;
+    }
+
+    document.querySelectorAll("[data-tmode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tmode === t.mode);
+    });
+    updateModuleTimeBadge();
+  }
+
+  function setTimerMode(mode, customMinutes = null) {
+    const t = state.timer;
+    t.mode = mode;
+    if (mode === "pomodoro") {
+      t.pomoPhase = "focus";
+      t.countdownInitial = 25 * 60;
+      t.countdownSeconds = 25 * 60;
+    } else if (mode === "module") {
+      const m = getModule(state.currentModuleId);
+      const mins = customMinutes || (m && m.estimatedMinutes) || 25;
+      t.countdownInitial = mins * 60;
+      t.countdownSeconds = mins * 60;
+    }
+    persistTimerState(false);
+    renderTimerUI();
+  }
+
+  function toggleTimerRunning(forceStart = false) {
+    const t = state.timer;
+    if (forceStart && t.running) return;
+    if (t.running) {
+      clearInterval(t.intervalId);
+      t.intervalId = null;
+      t.running = false;
+      persistTimerState(true);
+    } else {
+      t.running = true;
+      $("timer-pill").classList.remove("done-flash");
+      t.intervalId = setInterval(() => {
+        t.sessionSeconds += 1;
+        t.totalStudySeconds += 1;
+        if (state.currentModuleId > 0) {
+          const k = String(state.currentModuleId);
+          t.timeSpentByModule[k] = (t.timeSpentByModule[k] || 0) + 1;
+        }
+        if (t.mode === "module" || t.mode === "pomodoro") {
+          if (t.countdownSeconds > 0) {
+            t.countdownSeconds -= 1;
+          }
+          if (t.countdownSeconds === 0) {
+            playTimerChime();
+            $("timer-pill").classList.add("done-flash");
+            if (t.mode === "pomodoro") {
+              t.pomoPhase = t.pomoPhase === "focus" ? "break" : "focus";
+              const nextSec = (t.pomoPhase === "focus" ? 25 : 5) * 60;
+              t.countdownInitial = nextSec;
+              t.countdownSeconds = nextSec;
+            } else {
+              toggleTimerRunning(false);
+            }
+          }
+        }
+        t.ticksSinceSave += 1;
+        if (t.ticksSinceSave >= 30) {
+          t.ticksSinceSave = 0;
+          persistTimerState(true);
+        }
+        renderTimerUI();
+      }, 1000);
+    }
+    renderTimerUI();
+  }
+
+  function setupStudyTimer(serverProgress) {
+    const t = state.timer;
+    // Merge persisted time from server + localStorage (take max per module so no time is lost)
+    try {
+      const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.mode) t.mode = s.mode;
+        if (typeof s.muted === "boolean") t.muted = s.muted;
+        if (s.timeSpentByModule) Object.assign(t.timeSpentByModule, s.timeSpentByModule);
+        if (typeof s.totalStudySeconds === "number") t.totalStudySeconds = Math.max(t.totalStudySeconds, s.totalStudySeconds);
+      }
+    } catch (_) {}
+    if (serverProgress && serverProgress.timeSpentByModule) {
+      for (const [k, v] of Object.entries(serverProgress.timeSpentByModule)) {
+        t.timeSpentByModule[k] = Math.max(t.timeSpentByModule[k] || 0, Number(v) || 0);
+      }
+    }
+    if (serverProgress && typeof serverProgress.totalStudySeconds === "number") {
+      t.totalStudySeconds = Math.max(t.totalStudySeconds, serverProgress.totalStudySeconds);
+    }
+
+    $("btn-timer-playpause").addEventListener("click", () => toggleTimerRunning());
+    $("tp-btn-start").addEventListener("click", () => toggleTimerRunning());
+    $("btn-timer-popover").addEventListener("click", () => {
+      $("timer-popover").classList.toggle("hidden");
+      renderTimerUI();
+    });
+    $("btn-timer-close").addEventListener("click", () => $("timer-popover").classList.add("hidden"));
+    $("btn-mcb-start-timer").addEventListener("click", () => toggleTimerRunning());
+
+    document.querySelectorAll("[data-tmode]").forEach((b) => {
+      b.addEventListener("click", () => setTimerMode(b.dataset.tmode));
+    });
+    document.querySelectorAll("[data-tpreset]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const p = b.dataset.tpreset;
+        if (p === "module") {
+          setTimerMode("module");
+        } else {
+          setTimerMode("module", parseInt(p, 10) || 25);
+        }
+      });
+    });
+
+    $("tp-btn-reset").addEventListener("click", () => {
+      if (t.running) toggleTimerRunning();
+      t.sessionSeconds = 0;
+      if (t.mode === "stopwatch" && state.currentModuleId > 0) {
+        t.timeSpentByModule[String(state.currentModuleId)] = 0;
+      } else {
+        t.countdownSeconds = t.countdownInitial;
+      }
+      $("timer-pill").classList.remove("done-flash");
+      persistTimerState(true);
+      renderTimerUI();
+    });
+
+    $("tp-btn-mute").addEventListener("click", () => {
+      t.muted = !t.muted;
+      persistTimerState(false);
+      renderTimerUI();
+    });
+
+    // Close popover on outside click
+    document.addEventListener("click", (e) => {
+      const pop = $("timer-popover");
+      const pill = $("timer-pill");
+      if (!pop.classList.contains("hidden") && !pop.contains(e.target) && !pill.contains(e.target)) {
+        pop.classList.add("hidden");
+      }
+    });
+
+    renderTimerUI();
+  }
+
   // ---------- Bootstrap ----------
   async function init() {
     const [health, curriculum, progress] = await Promise.all([
@@ -2329,6 +2664,7 @@
     selectIntro();
     setupWaveEvents();
     setupTilingControls();
+    setupStudyTimer(progress);
 
     // Wire topbar & tabs
     $("brand-home-btn").addEventListener("click", () => selectIntro());
@@ -2349,7 +2685,7 @@
     $("btn-toggle-theme").addEventListener("click", () => {
       const dark = document.body.classList.toggle("theme-wafer");
       $("theme-icon").textContent = dark ? "☀️" : "🌙";
-      $("theme-label").textContent = dark ? "Blueprint Light" : "Wafer Dark";
+      $("theme-label").textContent = dark ? "Light" : "Dark";
     });
 
     $("rail-search").addEventListener("input", (e) => renderRail(e.target.value));

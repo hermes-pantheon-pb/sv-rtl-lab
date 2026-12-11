@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css?v=6" />
+  <link rel="stylesheet" href="/style.css?v=7" />
 </head>
 <body class="theme-blueprint">
   <!-- Top Engineering Bar -->
@@ -25,21 +25,32 @@
 
     <div class="topbar-controls">
       <button class="top-btn" id="btn-toggle-rail" type="button" title="Collapse or expand the left syllabus sidebar (Hyprland Zen mode)">
-        <span>◧</span> <span id="rail-toggle-label">Hide Rail</span>
+        <span>◧</span> <span id="rail-toggle-label">Rail</span>
       </button>
+
+      <!-- Integrated Study Timer & 7-Day Pace Pill -->
+      <div class="timer-pill" id="timer-pill" title="Integrated Study Timer &amp; Module Budget — click clock to configure Stopwatch, Module Countdown, or Pomodoro">
+        <span class="timer-dot" id="timer-dot"></span>
+        <button class="timer-readout-btn" id="btn-timer-popover" type="button">
+          <span id="timer-mode-tag">⏱</span>
+          <span id="timer-display">00:00</span>
+        </button>
+        <button class="timer-play-btn" id="btn-timer-playpause" type="button" title="Start / Pause Study Timer">▶</button>
+      </div>
+
       <div class="engine-pill" id="engine-pill" title="Toggle between Real EDA (Verilator + Icarus + Yosys) and Zero-Dependency Standalone Mode">
         <span class="engine-dot" id="engine-dot"></span>
-        <span class="engine-label" id="engine-label">Detecting EDA...</span>
+        <span class="engine-label" id="engine-label">Detecting...</span>
         <button class="engine-switch-btn" id="btn-toggle-engine" type="button">Switch</button>
       </div>
       <button class="top-btn" id="btn-open-reference" type="button" title="5-Stage Debug Playbook, Cummings' 8 Rules, VHDL Bridge & RS5 Memory Map">
-        <span>📐</span> Reference &amp; Playbook
+        <span>📐</span> Reference
       </button>
       <button class="top-btn" id="btn-toggle-bridge" type="button" title="Live chat bridge connected to your IDE agent">
         <span class="bridge-dot"></span> IDE Bridge
       </button>
       <button class="top-btn" id="btn-toggle-theme" type="button" title="Toggle Blueprint Vellum (Light) / Silicon Wafer (Dark)">
-        <span id="theme-icon">🌙</span> <span id="theme-label">Wafer Dark</span>
+        <span id="theme-icon">🌙</span> <span id="theme-label">Dark</span>
       </button>
       <div class="mastery-meter" title="Total exercises mastered (16 Concept Checks + 64 HDL Labs)">
         <div class="mm-row">
@@ -52,6 +63,48 @@
       </div>
     </div>
   </header>
+
+  <!-- Study Timer & 7-Day Pace Popover -->
+  <div class="timer-popover hidden" id="timer-popover" role="dialog" aria-label="Study Timer & Pacing Controls">
+    <div class="tp-head">
+      <div>
+        <strong>⏱ Study Timer &amp; 1-Week Pace</strong>
+        <span class="tp-sub" id="tp-context-label">Overview · 21h 30m total (~3h/day)</span>
+      </div>
+      <button class="btn-ghost-xs" id="btn-timer-close" type="button">✕</button>
+    </div>
+
+    <div class="tp-modes" id="tp-modes">
+      <button type="button" class="tp-mode-btn active" data-tmode="stopwatch">Stopwatch</button>
+      <button type="button" class="tp-mode-btn" data-tmode="module">Module Goal</button>
+      <button type="button" class="tp-mode-btn" data-tmode="pomodoro">Pomodoro 25/5</button>
+    </div>
+
+    <div class="tp-clock-face">
+      <div class="tp-big-time" id="tp-big-time">00:00</div>
+      <div class="tp-phase-label" id="tp-phase-label">Active Module Stopwatch</div>
+      <div class="tp-bar-track"><div class="tp-bar-fill" id="tp-bar-fill" style="width:0%"></div></div>
+      <div class="tp-bar-meta" id="tp-bar-meta">Logged on module: 0m · Est. budget: —</div>
+    </div>
+
+    <div class="tp-presets" id="tp-presets">
+      <button type="button" class="btn-ghost-xs" data-tpreset="15">15m Sprint</button>
+      <button type="button" class="btn-ghost-xs" data-tpreset="25">25m Focus</button>
+      <button type="button" class="btn-ghost-xs" data-tpreset="45">45m Deep</button>
+      <button type="button" class="btn-ghost-xs" data-tpreset="module">Module Est.</button>
+    </div>
+
+    <div class="tp-actions">
+      <button type="button" class="run-btn primary" id="tp-btn-start" style="margin-left:0; flex:1; justify-content:center;">▶ Start</button>
+      <button type="button" class="btn-ghost-sm" id="tp-btn-reset" title="Reset current session clock">↺ Reset</button>
+      <button type="button" class="btn-ghost-sm" id="tp-btn-mute" title="Toggle completion chime">🔔</button>
+    </div>
+
+    <div class="tp-totals" id="tp-totals">
+      <span>Logged Total: <strong id="tp-total-logged">0m</strong></span>
+      <span>Remaining Est.: <strong id="tp-total-remaining">21h 30m</strong></span>
+    </div>
+  </div>
 
   <!-- Main Shell -->
   <div class="lab-shell">
@@ -78,6 +131,8 @@
           <div class="mb-meta-row">
             <span class="mb-code" id="mcb-code">PART I · M1</span>
             <span class="pillar-pill" id="mcb-pillar">Language Pillar</span>
+            <span class="time-pill-badge" id="mcb-time-pill" title="Estimated completion time on a 7-day part-time schedule">⏱ Est. 1h 15m · Day 1</span>
+            <button type="button" class="btn-ghost-xs" id="btn-mcb-start-timer" title="Start timer for this module">▶ Time Module</button>
             <span class="mb-sources" id="mcb-sources"></span>
           </div>
           <h2 id="mcb-title">Loading curriculum...</h2>
@@ -276,6 +331,6 @@
     </form>
   </div>
 
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=7"></script>
 </body>
 </html>
